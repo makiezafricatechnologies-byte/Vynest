@@ -2,7 +2,7 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Search, ShoppingCart, User as UserIcon, Bell, Menu } from "lucide-react";
+import { Search, User as UserIcon, Bell } from "lucide-react";
 import Link from "next/link";
 import { useUser } from "@/firebase";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b h-20 flex items-center shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 w-full flex items-center justify-between gap-4 md:gap-12">
+      <div className="max-w-7xl mx-auto px-4 w-full flex items-center justify-between gap-4 md:gap-8">
         
         {/* Left: Vynesto Logo */}
         <Link href="/" className="flex items-center gap-3 shrink-0 group">
@@ -35,45 +35,36 @@ export function Header() {
           </div>
         </Link>
 
-        {/* Center: Smart Search Bar */}
-        <div className="flex-1 max-w-2xl mx-auto hidden md:block">
+        {/* Center: Smart Search Bar (Expanded) */}
+        <div className="flex-1 max-w-3xl mx-auto">
           <form onSubmit={handleSearch} className="relative group flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-primary transition-colors" />
               <Input 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search courses, housing, or services..." 
+                placeholder="Search products, houses, or services..." 
                 className="w-full h-12 pl-14 pr-4 rounded-2xl bg-slate-50 border-slate-200 focus-visible:ring-primary focus-visible:bg-white transition-all font-medium text-slate-900 shadow-inner"
               />
             </div>
-            <Button type="submit" className="h-12 rounded-xl bg-slate-900 hover:bg-primary font-bold px-6">
+            <Button type="submit" className="h-12 rounded-xl bg-slate-900 hover:bg-primary font-bold px-6 hidden sm:flex">
               Search
             </Button>
           </form>
         </div>
 
-        {/* Right: Cart and Scholar Identity */}
-        <div className="flex items-center gap-2 md:gap-6 shrink-0">
-          <div className="flex items-center gap-1 md:gap-2">
-            <Link href="/shopping" className="relative p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
-              <ShoppingCart className="h-6 w-6 text-slate-600" />
-              <span className="absolute top-1 right-1 bg-primary text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold border-2 border-white shadow-sm">3</span>
-            </Link>
-            
-            <button className="relative p-2.5 rounded-xl hover:bg-slate-50 transition-colors hidden sm:block">
-              <Bell className="h-6 w-6 text-slate-600" />
-              <div className="absolute top-3 right-3 w-2 h-2 bg-rose-500 rounded-full border-2 border-white" />
-            </button>
-          </div>
-
-          <div className="h-8 w-px bg-slate-100 hidden md:block" />
+        {/* Right: Scholar Identity */}
+        <div className="flex items-center gap-2 md:gap-4 shrink-0">
+          <button className="relative p-2.5 rounded-xl hover:bg-slate-50 transition-colors hidden sm:block">
+            <Bell className="h-6 w-6 text-slate-600" />
+            <div className="absolute top-3 right-3 w-2 h-2 bg-rose-500 rounded-full border-2 border-white" />
+          </button>
 
           {user ? (
-            <Link href="/profile" className="flex items-center gap-3">
+            <Link href="/profile" className="flex items-center gap-3 pl-2">
               <div className="hidden lg:block text-right">
                 <p className="text-sm font-bold text-slate-900 leading-none">{user.displayName || "Scholar"}</p>
-                <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mt-1">Verified Hub</p>
+                <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mt-1">Active Hub</p>
               </div>
               <Avatar className="h-11 w-11 border-2 border-white shadow-md hover:ring-2 hover:ring-primary/20 transition-all cursor-pointer">
                 <AvatarImage src={user.photoURL || ""} />
@@ -86,7 +77,7 @@ export function Header() {
             <Link href="/auth">
               <Button className="rounded-xl h-12 px-6 font-bold bg-slate-900 flex gap-2">
                 <UserIcon className="h-4 w-4" />
-                <span className="hidden sm:inline">Sign In</span>
+                <span className="hidden sm:inline">Profile</span>
               </Button>
             </Link>
           )}
