@@ -1,0 +1,35 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-student",
+      "description": "Happy students on campus",
+      "imageUrl": "https://picsum.photos/seed/student-hero/1200/600",
+      "imageHint": "students campus"
+    },
+    {
+      "id": "dorm-room",
+      "description": "Modern student apartment",
+      "imageUrl": "https://picsum.photos/seed/dorm/800/600",
+      "imageHint": "apartment interior"
+    },
+    {
+      "id": "laptop-study",
+      "description": "Student studying with laptop",
+      "imageUrl": "https://picsum.photos/seed/study/800/600",
+      "imageHint": "student studying"
+    },
+    {
+      "id": "product-backpack",
+      "description": "Modern backpack",
+      "imageUrl": "https://picsum.photos/seed/backpack/600/600",
+      "imageHint": "backpack"
+    },
+    {
+      "id": "campus-map",
+      "description": "University campus aerial view",
+      "imageUrl": "https://picsum.photos/seed/campus/1200/800",
+      "imageHint": "university campus"
+    }
+  ]
+}
