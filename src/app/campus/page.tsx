@@ -11,13 +11,12 @@ import {
   ShieldAlert, 
   MapPin, 
   Volume2,
-  Radio,
-  UserCheck,
   PhoneCall,
   XCircle,
   AlertTriangle,
   Loader2,
-  Wifi
+  UserCheck,
+  Radio
 } from "lucide-react";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
@@ -25,9 +24,9 @@ import { useToast } from "@/hooks/use-toast";
 import { 
   initializeEmergencyRequest, 
   updateEmergencyLocation, 
-  sendEmergencySMS, 
   isAndroid, 
-  triggerVibration 
+  triggerHardwareAlerts,
+  stopHardwareAlerts
 } from "@/services/sos-service";
 
 export default function CampusPage() {
@@ -50,48 +49,41 @@ export default function CampusPage() {
   );
   const { data: studentProfile } = useDoc(studentRef);
 
-  // Initialize audio on mount
+  // Initialize Siren Audio Node
   useEffect(() => {
     if (typeof window !== "undefined") {
-      // High-fidelity emergency siren from a reliable source
-      const siren = new Audio("https://www.soundjay.com/buttons/beep-01a.mp3"); // Fallback small sound
-      // Use a more appropriate siren for danger
-      const dangerSiren = new Audio("https://cdn.pixabay.com/download/audio/2022/03/10/audio_784d84381d.mp3?filename=police-siren-loop-71641.mp3");
-      dangerSiren.loop = true;
-      dangerSiren.volume = 1.0;
-      audioRef.current = dangerSiren;
+      const siren = new Audio("https://cdn.pixabay.com/download/audio/2022/03/10/audio_784d84381d.mp3?filename=police-siren-loop-71641.mp3");
+      siren.loop = true;
+      siren.volume = 1.0;
+      audioRef.current = siren;
     }
-    
-    return () => {
-      stopProtocols();
-    };
+    return () => stopEmergencyProtocols();
   }, []);
 
-  // Handle countdown logic safely via useEffect to avoid render-phase state updates
+  // SOS Countdown Loop
   useEffect(() => {
     let timer: NodeJS.Timeout;
     if (sosState === "countdown") {
       if (countdown === 0) {
-        triggerSOS();
+        handleTriggerSOS();
       } else {
-        timer = setTimeout(() => {
-          setCountdown(prev => prev - 1);
-        }, 1000);
+        timer = setTimeout(() => setCountdown(prev => prev - 1), 1000);
       }
     }
     return () => clearTimeout(timer);
   }, [sosState, countdown]);
 
-  const stopProtocols = () => {
+  const stopEmergencyProtocols = () => {
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     if (trackingIntervalRef.current) clearInterval(trackingIntervalRef.current);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
+    stopHardwareAlerts();
   };
 
-  const startHold = () => {
+  const handleStartHold = () => {
     if (sosState !== "idle") return;
     setSosState("holding");
     holdTimerRef.current = setTimeout(() => {
@@ -100,36 +92,34 @@ export default function CampusPage() {
     }, 3000); 
   };
 
-  const endHold = () => {
+  const handleEndHold = () => {
     if (sosState === "holding") {
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
       setSosState("idle");
     }
   };
 
-  const cancelCountdown = () => {
-    stopProtocols();
+  const handleCancelCountdown = () => {
+    stopEmergencyProtocols();
     setSosState("idle");
-    toast({ title: "Protocol Aborted", description: "Emergency trigger cancelled." });
+    toast({ title: "Protocol Aborted", description: "SOS trigger cancelled manually." });
   };
 
-  const triggerSOS = async () => {
+  const handleTriggerSOS = async () => {
     if (!user || !db) return;
     
     setSosState("active");
     
-    // Play Siren Immediately (Interaction handled via startHold -> Trigger)
+    // 1. Activate Local Hardware Alarms
     if (audioRef.current) {
-      audioRef.current.play().catch(e => console.warn("Audio blocked:", e));
+      audioRef.current.play().catch(e => console.warn("Audio blocked by browser node:", e));
     }
-
-    // Android-specific triggers
     if (isAndroid()) {
-      triggerVibration();
+      triggerHardwareAlerts();
       toast({ title: "HARDWARE ALARM ACTIVE", description: "Mobile vibration nodes engaged." });
     }
 
-    // Capture Location & Initialize Broadcast
+    // 2. Capture Initial Telemetry & Broadcast
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(async (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -144,13 +134,7 @@ export default function CampusPage() {
           });
           setRequestId(rId);
 
-          await sendEmergencySMS(
-            studentProfile?.name || user.displayName || "Scholar",
-            coords,
-            studentProfile?.emergencyContacts || []
-          );
-
-          // Start 10s Live Telemetry Tracking
+          // 3. Start 10s Live Telemetry Sync
           trackingIntervalRef.current = setInterval(() => {
             navigator.geolocation.getCurrentPosition((newPos) => {
               const newCoords = { lat: newPos.coords.latitude, lng: newPos.coords.longitude };
@@ -159,21 +143,21 @@ export default function CampusPage() {
             });
           }, 10000);
 
-          toast({ title: "ALERT BROADCASTING", description: "All emergency nodes synchronized." });
+          toast({ title: "SOS BROADCASTING", description: "Institutional security alerted." });
 
         } catch (err) {
           console.error("SOS Sync Error:", err);
         }
-      }, (err) => {
-        toast({ variant: "destructive", title: "GPS Error", description: "Could not acquire location." });
+      }, () => {
+        toast({ variant: "destructive", title: "GPS Sync Failed", description: "Check location permissions." });
       });
     }
   };
 
-  const deactivateSOS = () => {
-    stopProtocols();
+  const handleDeactivate = () => {
+    stopEmergencyProtocols();
     setSosState("idle");
-    toast({ title: "Safety Confirmed", description: "SOS protocol deactivated." });
+    toast({ title: "Safety Node Confirmed", description: "SOS protocol deactivated." });
   };
 
   return (
@@ -181,113 +165,113 @@ export default function CampusPage() {
       <Header />
       <main className="max-w-4xl mx-auto p-6 space-y-12">
         
-        {/* State Indicator */}
-        <div className="text-center space-y-4 pt-10">
+        {/* SOS Pulse Visualizer */}
+        <div className="text-center space-y-6 pt-10">
           <div className={`
-            inline-flex items-center justify-center p-12 rounded-full border-8 transition-all duration-500
-            ${sosState === 'active' ? 'bg-[#DC2626] text-white animate-sos-pulse border-white shadow-[0_0_120px_rgba(220,38,38,0.5)]' : 
+            inline-flex items-center justify-center p-12 rounded-full border-[12px] transition-all duration-500
+            ${sosState === 'active' ? 'bg-[#DC2626] text-white animate-sos-pulse border-white shadow-[0_0_150px_rgba(220,38,38,0.6)]' : 
               sosState === 'countdown' ? 'bg-amber-500 text-white animate-pulse border-white' :
-              'bg-white text-[#DC2626] border-red-100 shadow-xl'}
+              'bg-white text-[#DC2626] border-red-100 shadow-2xl'}
           `}>
-            {sosState === 'active' ? <Volume2 className="h-24 w-24 animate-bounce" /> : 
-             sosState === 'countdown' ? <span className="text-6xl font-black">{countdown}</span> :
-             <ShieldAlert className="h-24 w-24" />}
+            {sosState === 'active' ? <Volume2 className="h-28 w-28 animate-bounce" /> : 
+             sosState === 'countdown' ? <span className="text-7xl font-black">{countdown}</span> :
+             <ShieldAlert className="h-28 w-28" />}
           </div>
-          <div className="space-y-2">
-            <h2 className="text-5xl font-headline font-black tracking-tighter text-slate-900 uppercase">
-              {sosState === 'active' ? 'CRITICAL DANGER' : 'Emergency Hub'}
+          <div className="space-y-3">
+            <h2 className="text-6xl font-headline font-black tracking-tighter text-slate-900 uppercase">
+              {sosState === 'active' ? 'CRITICAL DANGER' : 'SOS HUB'}
             </h2>
-            <p className={`text-xs font-black uppercase tracking-[0.3em] ${sosState === 'active' ? 'text-red-600 animate-pulse' : 'text-slate-400'}`}>
-              {sosState === 'active' ? 'BROADCASTING LIVE SIREN & TELEMETRY' : 
-               sosState === 'countdown' ? 'TRIGGERING PROTOCOL...' :
-               sosState === 'holding' ? 'HOLD TO ACTIVATE' :
-               'Institutional Security Synchronization'}
+            <p className={`text-sm font-black uppercase tracking-[0.4em] ${sosState === 'active' ? 'text-red-600 animate-pulse' : 'text-slate-400'}`}>
+              {sosState === 'active' ? 'LIVE TELEMETRY BROADCASTING' : 
+               sosState === 'countdown' ? 'INITIALIZING PROTOCOL...' :
+               sosState === 'holding' ? 'HOLD TO SYNC' :
+               '2026 Emergency Synchronization'}
             </p>
           </div>
         </div>
 
-        {/* SOS Action Button */}
-        <section className="flex flex-col items-center justify-center py-10">
+        {/* SOS Action Node */}
+        <section className="flex flex-col items-center justify-center py-12">
           {sosState === 'active' ? (
             <button 
-              onClick={deactivateSOS}
-              className="w-80 h-80 rounded-full bg-slate-900 text-white flex flex-col items-center justify-center border-[16px] border-white shadow-2xl active:scale-95 transition-all"
+              onClick={handleDeactivate}
+              className="w-80 h-80 rounded-full bg-slate-900 text-white flex flex-col items-center justify-center border-[20px] border-white shadow-2xl active:scale-95 transition-all"
             >
-              <span className="font-black text-4xl leading-tight text-center uppercase">SAFE? <br/>STOP ALARM</span>
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-4 text-emerald-400">RESOLVE SESSION</p>
+              <span className="font-black text-4xl leading-tight text-center uppercase">SAFE? <br/>STOP SIREN</span>
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-4 text-emerald-400">SESSION RESOLVED</p>
             </button>
           ) : (
-            <div className="relative group">
+            <div className="relative">
                {sosState === 'countdown' ? (
                 <button 
-                  onClick={cancelCountdown}
-                  className="w-80 h-80 rounded-full bg-white text-red-600 flex flex-col items-center justify-center border-[16px] border-red-100 shadow-2xl active:scale-95 transition-all"
+                  onClick={handleCancelCountdown}
+                  className="w-80 h-80 rounded-full bg-white text-red-600 flex flex-col items-center justify-center border-[20px] border-red-100 shadow-2xl active:scale-95 transition-all"
                 >
-                  <XCircle className="h-20 w-20 mb-2" />
-                  <span className="font-black text-2xl uppercase tracking-widest">CANCEL</span>
+                  <XCircle className="h-24 w-24 mb-4" />
+                  <span className="font-black text-2xl uppercase tracking-widest">ABORT</span>
                 </button>
               ) : (
                 <button 
-                  onMouseDown={startHold}
-                  onMouseUp={endHold}
-                  onTouchStart={startHold}
-                  onTouchEnd={endHold}
+                  onMouseDown={handleStartHold}
+                  onMouseUp={handleEndHold}
+                  onTouchStart={handleStartHold}
+                  onTouchEnd={handleEndHold}
                   className={`
-                    w-80 h-80 rounded-full bg-[#DC2626] text-white flex flex-col items-center justify-center border-[16px] border-white shadow-[0_0_100px_-20px_rgba(220,38,38,0.7)] 
+                    w-80 h-80 rounded-full bg-[#DC2626] text-white flex flex-col items-center justify-center border-[20px] border-white shadow-[0_0_120px_-20px_rgba(220,38,38,0.8)] 
                     transition-all active:scale-90
-                    ${sosState === 'holding' ? 'scale-110 brightness-110' : ''}
+                    ${sosState === 'holding' ? 'scale-110 brightness-110 shadow-[0_0_150px_rgba(220,38,38,1)]' : ''}
                   `}
                 >
                   <div className="font-black text-8xl tracking-tighter">SOS</div>
-                  <p className="text-[10px] font-black opacity-80 uppercase tracking-[0.4em]">Hold for 3s</p>
+                  <p className="text-[10px] font-black opacity-80 uppercase tracking-[0.4em]">HOLD 3S TO ALERT</p>
                 </button>
               )}
             </div>
           )}
         </section>
 
-        {/* Active Telemetry & Contact Status */}
+        {/* Active Emergency Synchronization Data */}
         {sosState === 'active' && (
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-12 duration-1000 pb-20">
-            <Card className="border-none shadow-2xl bg-[#DC2626] text-white rounded-[3.5rem] overflow-hidden">
-              <CardContent className="p-12 space-y-10">
-                <div className="flex flex-col md:flex-row justify-between items-center gap-8">
+          <div className="space-y-10 animate-in fade-in slide-in-from-bottom-20 duration-1000 pb-20">
+            <Card className="border-none shadow-3xl bg-[#DC2626] text-white rounded-[4rem] overflow-hidden">
+              <CardContent className="p-14 space-y-12">
+                <div className="flex flex-col md:flex-row justify-between items-center gap-10">
                   <div className="flex gap-8 items-center">
-                    <div className="p-6 bg-white/20 rounded-3xl backdrop-blur-2xl border border-white/20 shadow-inner">
-                      <Volume2 className="h-12 w-12 text-white animate-pulse" />
+                    <div className="p-8 bg-white/20 rounded-[2.5rem] backdrop-blur-3xl border border-white/20 shadow-inner">
+                      <Radio className="h-16 w-16 text-white animate-pulse" />
                     </div>
                     <div>
-                      <h4 className="font-black text-4xl tracking-tight uppercase">Siren Active</h4>
-                      <p className="text-xs font-bold opacity-80 uppercase tracking-[0.3em] mt-2">Hybrid Alarm Engaged</p>
+                      <h4 className="font-black text-5xl tracking-tight uppercase">Broadcasting</h4>
+                      <p className="text-xs font-bold opacity-80 uppercase tracking-[0.4em] mt-3">Live Institutional Sync</p>
                     </div>
                   </div>
-                  <div className="text-center md:text-right space-y-2">
-                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Live GPS Tracking (10s Cycle)</p>
+                  <div className="text-center md:text-right space-y-3">
+                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">GPS Telemetry (10s Cycle)</p>
                     {location ? (
-                      <div className="bg-white/10 px-6 py-2 rounded-2xl border border-white/10 font-mono font-black text-lg">
-                        {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
+                      <div className="bg-white/10 px-8 py-3 rounded-2xl border border-white/10 font-mono font-black text-2xl">
+                        {location.lat.toFixed(6)}, {location.lng.toFixed(6)}
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2 justify-center md:justify-end text-sm font-black animate-pulse">
-                        <Loader2 className="h-4 w-4 animate-spin" /> ACQUIRING SYNC...
+                      <div className="flex items-center gap-3 justify-center md:justify-end text-lg font-black animate-pulse">
+                        <Loader2 className="h-6 w-6 animate-spin" /> ACQUIRING SYNC...
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="space-y-6 pt-10 border-t border-white/15">
-                  <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-[0.4em] opacity-70">
-                    <PhoneCall className="h-4 w-4" /> Broadcasting to Emergency Contacts:
+                <div className="space-y-8 pt-12 border-t border-white/15">
+                  <div className="flex items-center gap-5 text-[10px] font-black uppercase tracking-[0.5em] opacity-80">
+                    <PhoneCall className="h-5 w-5" /> Synchronizing with Emergency Contacts:
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {studentProfile?.emergencyContacts?.filter((c: any) => c.name).map((contact: any, i: number) => (
-                      <div key={i} className="bg-white/10 p-8 rounded-[2.5rem] flex flex-col items-center gap-4 backdrop-blur-xl border border-white/15">
-                        <UserCheck className="h-8 w-8 text-white/60" />
-                        <div className="text-center">
-                          <p className="text-lg font-black leading-tight">{contact.name}</p>
-                          <p className="text-[10px] opacity-60 mt-2 uppercase font-black tracking-widest">{contact.relationship}</p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {studentProfile?.emergencyContacts?.filter((c: any) => c.phone).map((contact: any, i: number) => (
+                      <div key={i} className="bg-white/10 p-10 rounded-[3rem] flex flex-col items-center gap-6 backdrop-blur-3xl border border-white/15 shadow-sm">
+                        <UserCheck className="h-10 w-10 text-white/60" />
+                        <div className="text-center space-y-1">
+                          <p className="text-xl font-black leading-tight">{contact.name}</p>
+                          <p className="text-[10px] opacity-60 uppercase font-black tracking-widest">{contact.relationship}</p>
                         </div>
-                        <Badge className="bg-emerald-500 text-white border-none font-black text-[9px] uppercase tracking-widest px-4 py-1">
+                        <Badge className="bg-emerald-500 text-white border-none font-black text-[9px] uppercase tracking-[0.2em] px-6 py-1.5 shadow-lg">
                           TRANSMITTED
                         </Badge>
                       </div>
@@ -299,24 +283,24 @@ export default function CampusPage() {
           </div>
         )}
 
-        {/* Informational Alerts */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="rounded-[3.5rem] border-none bg-white p-10 flex items-center gap-8 shadow-sm">
-            <div className="w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center shrink-0">
-              <AlertTriangle className="h-8 w-8" />
+        {/* Informational Node Alerts */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+          <Card className="rounded-[3.5rem] border-none bg-white p-12 flex items-center gap-10 shadow-sm border border-slate-50">
+            <div className="w-20 h-20 bg-red-50 text-red-600 rounded-3xl flex items-center justify-center shrink-0 shadow-inner">
+              <AlertTriangle className="h-10 w-10" />
             </div>
             <div>
-              <h4 className="font-black text-xl text-slate-900 uppercase">Hybrid Protocol</h4>
-              <p className="text-xs text-slate-400 font-bold tracking-tight">Vynesto ensures Web & Android synchronization.</p>
+              <h4 className="font-black text-2xl text-slate-900 uppercase tracking-tight">Hybrid Protocol</h4>
+              <p className="text-xs text-slate-400 font-bold tracking-tight mt-1">Vynesto ensures high-priority sync for Web & Android nodes.</p>
             </div>
           </Card>
-          <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-10 flex items-center gap-8 shadow-xl">
-            <div className="w-16 h-16 bg-white/10 text-white rounded-2xl flex items-center justify-center shrink-0">
-              <MapPin className="h-8 w-8" />
+          <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-12 flex items-center gap-10 shadow-2xl">
+            <div className="w-20 h-20 bg-white/10 text-white rounded-3xl flex items-center justify-center shrink-0 shadow-inner">
+              <MapPin className="h-10 w-10" />
             </div>
             <div>
-              <h4 className="font-black text-xl uppercase tracking-tight">Safety Node</h4>
-              <p className="text-xs opacity-60 font-bold tracking-tight">Live telemetry is monitored by institutional core.</p>
+              <h4 className="font-black text-2xl uppercase tracking-tight">Safety Guard</h4>
+              <p className="text-xs opacity-60 font-bold tracking-tight mt-1">Institutional security monitors live telemetry broadcasts.</p>
             </div>
           </Card>
         </div>

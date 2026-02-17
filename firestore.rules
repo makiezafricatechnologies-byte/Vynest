@@ -15,67 +15,33 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userIdField;
     }
 
-    function isImmutable(field) {
-      return request.resource.data[field] == resource.data[field];
-    }
-
     match /students/{studentId} {
       allow get, list: if isOwner(studentId);
       allow create: if isOwner(studentId) && request.resource.data.id == studentId;
-      allow update: if isOwner(studentId) && isImmutable('id');
+      allow update: if isOwner(studentId);
       allow delete: if false;
-
-      match /points_transactions/{transactionId} {
-        allow get, list: if isOwner(studentId);
-        allow create, update, delete: if false; 
-      }
 
       match /emergency_alerts/{alertId} {
         allow get, list: if isOwner(studentId);
-        allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
-        allow update, delete: if false;
+        allow create: if isOwner(studentId);
       }
     }
 
     match /emergency_requests/{requestId} {
       allow get, list: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.studentId == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.studentId == request.auth.uid || request.auth.token.admin == true);
       allow delete: if false;
     }
 
-    match /landlords/{landlordId} {
-      allow get, list: if isOwner(landlordId);
-      allow create: if isOwner(landlordId);
-      allow update: if isOwner(landlordId);
-    }
-
-    match /vendors/{vendorId} {
-      allow get, list: if isOwner(vendorId);
-      allow create: if isOwner(vendorId);
-      allow update: if isOwner(vendorId);
-    }
-
-    match /properties/{propertyId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isSignedIn();
-    }
-
-    match /products/{productId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isSignedIn();
-    }
-
-    match /bookings/{bookingId} {
-      allow get, list: if isSignedIn() && (isDataOwner(resource.data.scholarId) || isDataOwner(resource.data.landlordId));
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
-    }
-
     match /receipts/{receiptId} {
-      allow get: if isSignedIn() && resource.data.scholarId == request.auth.uid;
-      allow list: if isSignedIn() && resource.data.scholarId == request.auth.uid;
+      allow get, list: if isSignedIn() && resource.data.scholarId == request.auth.uid;
       allow create: if isSignedIn();
+    }
+    
+    match /bookings/{bookingId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn();
     }
   }
 }

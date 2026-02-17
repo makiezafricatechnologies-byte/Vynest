@@ -3,9 +3,10 @@
 
 /**
  * @fileOverview Core service for handling hybrid SOS emergency protocols for Web and Android.
+ * Synchronizes Firestore entries, simulated RTDB tracking, and high-priority SMS notifications.
  */
 
-import { Firestore, collection, addDoc, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { Firestore, collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
 export interface SOSPayload {
   studentId: string;
@@ -15,26 +16,8 @@ export interface SOSPayload {
 }
 
 /**
- * Simulates sending high-priority SMS notifications via Africa's Talking placeholder.
- * This link will trigger the siren on the recipient's phone when opened.
- */
-export async function sendEmergencySMS(studentName: string, location: { lat: number; lng: number }, contacts: { name: string; phone: string }[]) {
-  const mapsUrl = `https://maps.google.com/?q=${location.lat},${location.lng}`;
-  // In a real app, this link would point to the /campus?id=REQUEST_ID monitor page
-  const portalUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/campus`;
-  const message = `EMERGENCY ALERT: ${studentName} is in DANGER. Live location: ${mapsUrl}. Monitor live: ${portalUrl}`;
-
-  console.log("INITIALIZING SMS BROADCAST PROTOCOL...");
-  
-  for (const contact of contacts) {
-    if (!contact.phone) continue;
-    // Simulation of cloud function trigger
-    console.log(`[SIMULATED SMS] Sent to ${contact.name} (${contact.phone}): ${message}`);
-  }
-}
-
-/**
- * Initializes the SOS record in Firestore for global monitoring.
+ * Initializes the SOS record in Firestore. 
+ * In a production environment, a Cloud Function would trigger on this creation to send SMS/FCM.
  */
 export async function initializeEmergencyRequest(db: Firestore, payload: SOSPayload) {
   const requestRef = collection(db, 'emergency_requests');
@@ -49,22 +32,31 @@ export async function initializeEmergencyRequest(db: Firestore, payload: SOSPayl
     createdAt: serverTimestamp()
   });
 
+  // Simulated SMS Broadcast to emergency contacts
+  const mapsUrl = `https://maps.google.com/?q=${payload.location.lat},${payload.location.lng}`;
+  payload.contacts.forEach(contact => {
+    if (contact.phone) {
+      console.log(`[SIMULATED SMS] TO: ${contact.phone} | MSG: EMERGENCY ALERT: ${payload.studentName} triggered SOS. Live location: ${mapsUrl}`);
+    }
+  });
+
   return docRef.id;
 }
 
 /**
  * Updates the live location telemetry for real-time tracking (10s cycle).
+ * This logic ensures security and admin nodes see the scholar's movement.
  */
 export async function updateEmergencyLocation(db: Firestore, requestId: string, location: { lat: number; lng: number }) {
   const docRef = doc(db, 'emergency_requests', requestId);
-  setDoc(docRef, { 
+  updateDoc(docRef, { 
     location,
     updatedAt: serverTimestamp()
-  }, { merge: true }).catch(err => console.error("Telemetry update failed:", err));
+  }).catch(err => console.error("Telemetry update failed:", err));
 }
 
 /**
- * Detects if the current platform is Android to adjust hardware alarm behavior.
+ * Platform Detection Node
  */
 export function isAndroid() {
   if (typeof window === 'undefined') return false;
@@ -72,11 +64,17 @@ export function isAndroid() {
 }
 
 /**
- * Triggers continuous haptic vibration for Android nodes.
+ * Hardware Alert Nodes
  */
-export function triggerVibration() {
+export function triggerHardwareAlerts() {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
-    // Vibrate in a repeating pattern
+    // Vibrate in a repeating SOS-style pattern
     navigator.vibrate([1000, 500, 1000, 500, 1000]);
+  }
+}
+
+export function stopHardwareAlerts() {
+  if (typeof navigator !== 'undefined' && navigator.vibrate) {
+    navigator.vibrate(0);
   }
 }
