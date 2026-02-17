@@ -1,20 +1,30 @@
+
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Search, User as UserIcon, Bell, MapPin, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
+import { doc } from "firebase/firestore";
 
 export function Header() {
   const { user } = useUser();
+  const db = useFirestore();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+
+  // Fetch real-time student profile for the avatar
+  const studentRef = useMemoFirebase(() => 
+    (db && user) ? doc(db, "students", user.uid) : null, 
+    [db, user]
+  );
+  const { data: studentData } = useDoc(studentRef);
 
   useEffect(() => {
     if (navigator.geolocation) {
@@ -97,13 +107,15 @@ export function Header() {
           {user ? (
             <Link href="/profile" className="flex items-center gap-3 pl-2 group">
               <div className="hidden lg:block text-right">
-                <p className="text-sm font-black text-slate-900 leading-none group-hover:text-primary transition-colors">{user.displayName || "Scholar"}</p>
+                <p className="text-sm font-black text-slate-900 leading-none group-hover:text-primary transition-colors">
+                  {studentData?.name || user.displayName || "Scholar"}
+                </p>
                 <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-1">Verified Hub</p>
               </div>
               <Avatar className="h-12 w-12 border-2 border-white shadow-md hover:ring-4 hover:ring-primary/10 transition-all cursor-pointer">
-                <AvatarImage src={user.photoURL || ""} className="object-cover" />
+                <AvatarImage src={studentData?.avatarUrl || user.photoURL || ""} className="object-cover" />
                 <AvatarFallback className="bg-primary/5 text-primary font-bold uppercase">
-                  {user.displayName?.[0] || <UserIcon className="h-6 w-6" />}
+                  {(studentData?.name?.[0] || user.displayName?.[0]) || <UserIcon className="h-6 w-6" />}
                 </AvatarFallback>
               </Avatar>
             </Link>

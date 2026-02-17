@@ -13,7 +13,7 @@ import {
   ShieldCheck, LogOut, Camera, User as UserIcon, 
   MapPin, Fingerprint, Map, Loader2
 } from "lucide-react";
-import { useUser, useAuth, useFirestore } from "@/firebase";
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { signOut, updateProfile } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
@@ -28,9 +28,17 @@ export default function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [profilePhoto, setProfilePhoto] = useState<string | null>(user?.photoURL || null);
+  
+  // Fetch profile data from Firestore for the photo and other fields
+  const studentRef = useMemoFirebase(() => 
+    (db && user) ? doc(db, "students", user.uid) : null, 
+    [db, user]
+  );
+  const { data: studentData, isLoading: isDataLoading } = useDoc(studentRef);
+
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [profileData, setProfileData] = useState({
-    name: user?.displayName || "",
+    name: "",
     admissionNo: "",
     dob: "",
     phone: "",
@@ -44,14 +52,29 @@ export default function ProfilePage() {
     gpsLocation: null as { lat: number; lng: number } | null,
   });
 
+  // Sync state with Firestore data when it loads
   useEffect(() => {
-    if (user?.photoURL) {
-      setProfilePhoto(user.photoURL);
+    if (studentData) {
+      setProfileData({
+        name: studentData.name || user?.displayName || "",
+        admissionNo: studentData.admissionNo || "",
+        dob: studentData.dob || "",
+        phone: studentData.phone || "",
+        institution: studentData.institution || "",
+        course: studentData.course || "",
+        emergencyContacts: studentData.emergencyContacts || [
+          { name: "", relationship: "Parent/Guardian", phone: "" },
+          { name: "", relationship: "Relative", phone: "" },
+          { name: "", relationship: "Peer", phone: "" }
+        ],
+        gpsLocation: studentData.gpsLocation || null,
+      });
+      setProfilePhoto(studentData.avatarUrl || user?.photoURL || null);
     }
-  }, [user]);
+  }, [studentData, user]);
 
   useEffect(() => {
-    if (navigator.geolocation) {
+    if (navigator.geolocation && !profileData.gpsLocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           setProfileData(prev => ({
@@ -62,11 +85,21 @@ export default function ProfilePage() {
         (err) => console.warn("GPS Permission Denied", err)
       );
     }
-  }, []);
+  }, [profileData.gpsLocation]);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
+
+    // Check file size (limit to ~800KB for Firestore doc safety)
+    if (file.size > 800000) {
+      toast({ 
+        title: "Image too large", 
+        description: "Please select an image smaller than 800KB for optimal synchronization.", 
+        variant: "destructive" 
+      });
+      return;
+    }
 
     const reader = new FileReader();
     reader.onloadend = async () => {
@@ -74,8 +107,10 @@ export default function ProfilePage() {
       setProfilePhoto(base64String);
       
       try {
-        await updateProfile(user, { photoURL: base64String });
-        toast({ title: "Avatar Updated", description: "Your profile synchronization is complete." });
+        // We save to Firestore instead of updateProfile to avoid char limits on photoURL
+        const studentRef = doc(db, "students", user.uid);
+        await setDoc(studentRef, { avatarUrl: base64String }, { merge: true });
+        toast({ title: "Avatar Synchronized", description: "Profile photo updated in your scholar hub." });
       } catch (error: any) {
         toast({ title: "Upload Error", description: error.message, variant: "destructive" });
       }
@@ -86,7 +121,7 @@ export default function ProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profileData.admissionNo) {
-      toast({ title: "Admission Number is Required", variant: "destructive" });
+      toast({ title: "Admission Number Required", description: "Official ID is mandatory for 2026 verification.", variant: "destructive" });
       return;
     }
 
@@ -103,7 +138,7 @@ export default function ProfilePage() {
           updatedAt: new Date().toISOString(),
         }, { merge: true });
 
-        toast({ title: "Protocol Synchronized", description: "Identity data is now locked and secure." });
+        toast({ title: "Portal Synchronized", description: "Your identity node is locked and secure." });
       }
     } catch (error: any) {
       toast({ title: "Sync Error", description: error.message, variant: "destructive" });
@@ -111,6 +146,14 @@ export default function ProfilePage() {
       setIsLoading(false);
     }
   };
+
+  if (isDataLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="pb-24 bg-slate-50/50 min-h-screen">
@@ -120,7 +163,7 @@ export default function ProfilePage() {
           <div className="relative group">
             <Avatar className="w-56 h-56 border-8 border-white shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-transform duration-500 hover:scale-105">
               <AvatarImage src={profilePhoto || ""} className="object-cover" />
-              <AvatarFallback className="bg-primary text-white text-6xl font-black">{user?.displayName?.[0] || "S"}</AvatarFallback>
+              <AvatarFallback className="bg-primary text-white text-6xl font-black">{profileData.name?.[0] || user?.displayName?.[0] || "S"}</AvatarFallback>
             </Avatar>
             <button 
               onClick={() => fileInputRef.current?.click()}
@@ -137,10 +180,10 @@ export default function ProfilePage() {
             />
           </div>
           <div className="text-center space-y-3">
-            <h1 className="text-5xl font-headline font-black tracking-tighter">{user?.displayName || "New Scholar"}</h1>
+            <h1 className="text-5xl font-headline font-black tracking-tighter">{profileData.name || user?.displayName || "New Scholar"}</h1>
             <p className="text-slate-400 font-bold uppercase text-xs tracking-widest">{user?.email}</p>
             <div className="flex justify-center gap-4 pt-4">
-              <Badge className="bg-emerald-100 text-emerald-700 border-none font-black uppercase text-[10px] h-8 px-6">NODE: VERIFIED</Badge>
+              <Badge className="bg-emerald-100 text-emerald-700 border-none font-black uppercase text-[10px] h-8 px-6">STATUS: SYNCED</Badge>
               <Badge variant="outline" className="border-slate-200 flex items-center gap-3 h-8 px-6 font-black text-[10px] uppercase">
                 <Fingerprint className="h-4 w-4 text-primary" /> RANK: BRONZE
               </Badge>
@@ -149,7 +192,6 @@ export default function ProfilePage() {
         </div>
 
         <form onSubmit={handleSave} className="space-y-12">
-          {/* Identity Credentials */}
           <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
             <CardHeader className="p-0 mb-10 border-b pb-8">
               <CardTitle className="text-3xl flex items-center gap-4 font-headline font-black">
@@ -196,7 +238,6 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
-          {/* GPS Node Card */}
           <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-12 shadow-2xl overflow-hidden relative group">
             <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-10">
               <div className="space-y-3 text-center md:text-left">
@@ -213,7 +254,13 @@ export default function ProfilePage() {
                   </p>
                 </div>
               ) : (
-                <Button className="bg-white text-slate-900 rounded-[1.5rem] h-16 px-12 font-black text-lg hover:bg-primary hover:text-white transition-all">
+                <Button type="button" onClick={() => {
+                  if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition((pos) => {
+                      setProfileData(prev => ({ ...prev, gpsLocation: { lat: pos.coords.latitude, lng: pos.coords.longitude } }));
+                    });
+                  }
+                }} className="bg-white text-slate-900 rounded-[1.5rem] h-16 px-12 font-black text-lg hover:bg-primary hover:text-white transition-all">
                   INITIALIZE GPS
                 </Button>
               )}
@@ -221,7 +268,6 @@ export default function ProfilePage() {
             <MapPin className="absolute -right-20 -bottom-20 w-80 h-80 opacity-5 group-hover:scale-110 transition-transform duration-1000" />
           </Card>
 
-          {/* Emergency Protocols */}
           <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
             <CardHeader className="p-0 mb-10 border-b pb-8">
               <CardTitle className="text-3xl flex items-center gap-4 font-headline font-black text-rose-600">

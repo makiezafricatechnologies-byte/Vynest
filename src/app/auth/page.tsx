@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -37,9 +38,19 @@ export default function AuthPage() {
   // Redirect if already logged in to prevent auth loop
   useEffect(() => {
     if (!isUserLoading && user) {
-      router.replace('/dashboard');
+      // Check if profile exists to decide where to send them
+      const checkProfile = async () => {
+        const docRef = doc(db, "students", user.uid);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          router.replace('/dashboard');
+        } else {
+          router.replace('/profile');
+        }
+      };
+      checkProfile();
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading, router, db]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +58,6 @@ export default function AuthPage() {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({ title: "Welcome Back", description: "Successfully synchronized your session." });
-      router.replace('/dashboard');
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -83,9 +93,8 @@ export default function AuthPage() {
       await sendEmailVerification(firebaseUser);
       toast({
         title: "Account Created",
-        description: "Verification email sent. Please check your inbox.",
+        description: "Verification email sent. Please synchronize your profile fields.",
       });
-      router.replace('/profile');
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -118,11 +127,9 @@ export default function AuthPage() {
           level: 1,
           createdAt: new Date().toISOString()
         });
-        toast({ title: "Registration Successful", description: "Welcome to Vynesto 2026." });
-        router.replace('/profile');
+        toast({ title: "Registration Successful", description: "Welcome to Vynesto 2026. Complete your profile sync." });
       } else {
         toast({ title: "Google Identity Synced", description: "Returning to your dashboard." });
-        router.replace('/dashboard');
       }
     } catch (error: any) {
       toast({
@@ -215,7 +222,6 @@ export default function AuthPage() {
           src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=2000" 
           className="w-full h-full object-cover opacity-10"
           alt="background"
-          data-ai-hint="university campus"
         />
       </div>
 
