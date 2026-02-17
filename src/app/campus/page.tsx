@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -41,9 +42,9 @@ export default function CampusPage() {
   const { data: studentProfile } = useDoc(studentRef);
 
   useEffect(() => {
-    // Initialize audio node with high-priority siren
+    // Initialize audio node with high-priority siren (using stable MP3 for codec compatibility)
     if (!audioRef.current) {
-      const siren = new Audio("https://actions.google.com/sounds/v1/alarms/emergency_siren.ogg");
+      const siren = new Audio("https://www.soundjay.com/mechanical/sounds/siren-1.mp3");
       siren.loop = true;
       siren.volume = 1.0;
       audioRef.current = siren;
@@ -67,8 +68,12 @@ export default function CampusPage() {
     if (audioRef.current) {
       audioRef.current.currentTime = 0;
       audioRef.current.play().catch(e => {
-        console.error("Audio playback blocked. Interaction required.", e);
-        toast({ title: "Audio Blocked", description: "Please ensure volume is up and permissions granted.", variant: "destructive" });
+        console.error("Audio playback blocked or unsupported.", e);
+        toast({ 
+          title: "Audio Synchronization Failed", 
+          description: "Ensure volume is up and browser permissions are granted for the 2026 siren node.", 
+          variant: "destructive" 
+        });
       });
     }
 
@@ -100,6 +105,7 @@ export default function CampusPage() {
           .then(() => {
             // Simulate the "Calling" sequence for each contact
             studentProfile?.emergencyContacts?.forEach((contact: any, index: number) => {
+              if (!contact.name) return; // Skip empty nodes
               setTimeout(() => {
                 toast({
                   title: `BROADCASTING TO: ${contact.name}`,
@@ -226,7 +232,7 @@ export default function CampusPage() {
                     <PhoneCall className="h-4 w-4" /> Notifying Synced Emergency Contacts:
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {studentProfile?.emergencyContacts?.map((contact: any, i: number) => (
+                    {studentProfile?.emergencyContacts?.filter((c: any) => c.name).map((contact: any, i: number) => (
                       <div key={i} className="bg-white/10 p-8 rounded-[2.5rem] flex flex-col items-center gap-4 backdrop-blur-xl border border-white/15 group relative overflow-hidden">
                         <div className="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center group-hover:bg-rose-500 transition-colors shadow-inner">
                           <UserCheck className="h-8 w-8" />
@@ -239,7 +245,8 @@ export default function CampusPage() {
                           ALERT TRANSMITTED
                         </Badge>
                       </div>
-                    )) || (
+                    ))}
+                    {(!studentProfile?.emergencyContacts || studentProfile.emergencyContacts.every((c: any) => !c.name)) && (
                       <div className="col-span-3 bg-white/5 p-12 rounded-[3rem] border border-dashed border-white/20 text-center space-y-4">
                         <p className="text-sm font-bold opacity-60 uppercase tracking-widest">No emergency contacts synced in your Scholar Profile.</p>
                         <Button variant="outline" className="border-white/20 text-white font-black hover:bg-white/10 rounded-2xl h-12" onClick={() => window.location.href='/profile'}>
