@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, MapPin, Star, Wifi, Shield, Utensils, SlidersHorizontal, Checklist, ClipboardCheck, Trash2 } from "lucide-react";
+import { Search, MapPin, Star, Wifi, Shield, SlidersHorizontal, ClipboardCheck, Trash2, Zap } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { toast } from "@/hooks/use-toast";
@@ -54,11 +54,11 @@ export default function HousingPage() {
 
   const addToChecklist = (prop: typeof PROPERTIES[0]) => {
     if (bookings.find(b => b.id === prop.id)) {
-      toast({ title: "Already Syncing", description: "This property is already in your checklist." });
+      toast({ title: "Already Synchronized", description: "This hub is already in your checklist." });
       return;
     }
     setBookings(prev => [...prev, prop]);
-    toast({ title: "Checklist Updated", description: `${prop.title} added to your potential hubs.` });
+    toast({ title: "Checklist Updated", description: `${prop.title} synchronized with your potential hubs.` });
   };
 
   const removeFromChecklist = (id: string) => {
@@ -72,7 +72,7 @@ export default function HousingPage() {
         {/* Search & Filter */}
         <div className="space-y-6 pt-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-4xl font-headline font-black">Verified Housing Hub</h2>
+            <h2 className="text-4xl font-headline font-black">Verified Housing Hubs</h2>
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="outline" size="icon" className="relative h-12 w-12 rounded-2xl bg-white border-2">
@@ -92,7 +92,7 @@ export default function HousingPage() {
                   {bookings.length === 0 ? (
                     <div className="text-center py-12 space-y-4">
                       <ClipboardCheck className="h-16 w-16 mx-auto text-slate-100" />
-                      <p className="font-bold text-slate-400 uppercase tracking-widest text-xs">No properties synced</p>
+                      <p className="font-bold text-slate-400 uppercase tracking-widest text-xs">No hubs synchronized</p>
                     </div>
                   ) : (
                     bookings.map((prop) => (
@@ -121,7 +121,7 @@ export default function HousingPage() {
           <div className="flex gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
-              <Input placeholder="Search location, hostel, or amenities..." className="pl-12 h-14 rounded-2xl bg-white border-2 text-lg shadow-sm" />
+              <Input placeholder="Search location, hub, or amenities..." className="pl-12 h-14 rounded-2xl bg-white border-2 text-lg shadow-sm" />
             </div>
             <Button variant="outline" size="icon" className="h-14 w-14 rounded-2xl border-2 bg-white shadow-sm">
               <SlidersHorizontal className="h-6 w-6" />
