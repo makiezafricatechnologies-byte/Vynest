@@ -36,16 +36,18 @@
           }
         },
         "referralCode": { "type": "string" },
-        "level": { "type": "number", "description": "1-100 student progression level" },
+        "level": { "type": "number" },
         "avatarUrl": { "type": "string" }
       }
     },
-    "EmergencyAlert": {
-      "title": "EmergencyAlert",
+    "EmergencyRequest": {
+      "title": "EmergencyRequest",
       "type": "object",
       "properties": {
         "studentId": { "type": "string" },
         "studentName": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "resolved", "cancelled"] },
         "location": {
           "type": "object",
           "properties": {
@@ -53,33 +55,7 @@
             "lng": { "type": "number" }
           }
         },
-        "status": { "type": "string" },
-        "createdAt": { "type": "string" }
-      }
-    },
-    "SocialPost": {
-      "title": "SocialPost",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "studentId": { "type": "string" },
-        "content": { "type": "string" },
-        "imageUrl": { "type": "string" },
-        "likes": { "type": "array", "items": { "type": "string" } },
-        "commentsCount": { "type": "number" },
-        "createdAt": { "type": "string" }
-      }
-    },
-    "Course": {
-      "title": "Course",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "instructor": { "type": "string" },
-        "modules": { "type": "number" },
-        "thumbnail": { "type": "string" },
-        "category": { "type": "string" }
+        "priority": { "type": "string", "enum": ["high", "critical"] }
       }
     }
   },
@@ -89,10 +65,8 @@
   "firestore": {
     "structure": [
       { "path": "/students/{studentId}", "definition": { "entityName": "Student", "description": "Student profile with institution mapping." } },
-      { "path": "/students/{studentId}/emergency_alerts/{alertId}", "definition": { "entityName": "EmergencyAlert", "description": "SOS alerts for a specific student." } },
-      { "path": "/posts/{postId}", "definition": { "entityName": "SocialPost", "description": "Campus Life Instagram-style posts." } },
-      { "path": "/courses/{courseId}", "definition": { "entityName": "Course", "description": "Academy course definitions." } },
-      { "path": "/receipts/{receiptId}", "definition": { "entityName": "Receipt", "description": "Smart receipts for all transactions." } }
+      { "path": "/emergency_requests/{requestId}", "definition": { "entityName": "EmergencyRequest", "description": "Global active SOS requests for admin monitoring." } },
+      { "path": "/students/{studentId}/emergency_alerts/{alertId}", "definition": { "entityName": "EmergencyAlert", "description": "Personal SOS history." } }
     ]
   }
 }
