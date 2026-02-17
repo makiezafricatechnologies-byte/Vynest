@@ -44,9 +44,17 @@ export default function CampusPage() {
   useEffect(() => {
     // Initialize audio node with high-priority siren (using stable MP3 for codec compatibility)
     if (!audioRef.current) {
-      const siren = new Audio("https://www.soundjay.com/mechanical/sounds/siren-1.mp3");
+      // Using a more robust public domain emergency sound
+      const siren = new Audio("https://cdn.pixabay.com/download/audio/2022/03/10/audio_784d84381d.mp3?filename=police-siren-loop-71641.mp3");
       siren.loop = true;
       siren.volume = 1.0;
+      siren.preload = "auto";
+      
+      // Error handling for audio loading
+      siren.onerror = () => {
+        console.error("Critical: Emergency audio hub failed to initialize.");
+      };
+      
       audioRef.current = siren;
     }
     
