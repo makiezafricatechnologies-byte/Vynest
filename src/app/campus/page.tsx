@@ -10,13 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { 
   ShieldAlert, 
   MapPin, 
-  Loader2, 
   Volume2,
   Radio,
   UserCheck,
   PhoneCall,
   XCircle,
-  AlertTriangle
+  AlertTriangle,
+  Loader2
 } from "lucide-react";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
@@ -50,9 +50,9 @@ export default function CampusPage() {
   );
   const { data: studentProfile } = useDoc(studentRef);
 
+  // Initialize audio on mount
   useEffect(() => {
-    // High-priority audio alarm initialization
-    if (!audioRef.current) {
+    if (typeof window !== "undefined") {
       const siren = new Audio("https://cdn.pixabay.com/download/audio/2022/03/10/audio_784d84381d.mp3?filename=police-siren-loop-71641.mp3");
       siren.loop = true;
       siren.volume = 1.0;
@@ -64,13 +64,19 @@ export default function CampusPage() {
     };
   }, []);
 
-  // Handle SOS activation after countdown completes
+  // Handle countdown logic safely
   useEffect(() => {
-    if (sosState === "countdown" && countdown === 0) {
-      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
-      triggerSOS();
+    if (sosState === "countdown") {
+      if (countdown === 0) {
+        triggerSOS();
+      } else {
+        const timer = setTimeout(() => {
+          setCountdown(prev => prev - 1);
+        }, 1000);
+        return () => clearTimeout(timer);
+      }
     }
-  }, [countdown, sosState]);
+  }, [sosState, countdown]);
 
   const stopProtocols = () => {
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
@@ -86,8 +92,9 @@ export default function CampusPage() {
     if (sosState !== "idle") return;
     setSosState("holding");
     holdTimerRef.current = setTimeout(() => {
-      startCountdown();
-    }, 3000); // 3-second hold
+      setSosState("countdown");
+      setCountdown(5);
+    }, 3000); 
   };
 
   const endHold = () => {
@@ -97,14 +104,6 @@ export default function CampusPage() {
     }
   };
 
-  const startCountdown = () => {
-    setSosState("countdown");
-    setCountdown(5);
-    countdownIntervalRef.current = setInterval(() => {
-      setCountdown((prev) => prev - 1);
-    }, 1000);
-  };
-
   const cancelCountdown = () => {
     stopProtocols();
     setSosState("idle");
@@ -112,45 +111,45 @@ export default function CampusPage() {
   };
 
   const triggerSOS = async () => {
-    if (!user) return;
+    if (!user || !db) return;
     
     setSosState("active");
     
-    // Play Siren
+    // Play Siren Immediately
     if (audioRef.current) {
-      audioRef.current.play().catch(() => console.warn("Audio blocked by browser."));
+      audioRef.current.play().catch(e => console.warn("Audio autoplay blocked:", e));
     }
 
-    // Android-specific triggers
+    // Android-specific triggers (Ringtone + Vibration)
     if (isAndroid()) {
       triggerVibration();
-      toast({ title: "MOBILE PROTOCOL ACTIVE", description: "Android vibration and ringtone nodes engaged." });
+      toast({ title: "MOBILE PROTOCOL ACTIVE", description: "Android hardware nodes engaged." });
     }
 
-    // Get Location and Initialize
+    // Capture Location & Initialize Broadcast
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(async (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setLocation(coords);
 
-        // Firestore & SMS Logic
         try {
+          // 1. Initialize Firestore Record
           const rId = await initializeEmergencyRequest(db, {
             studentId: user.uid,
-            studentName: studentProfile?.name || user.displayName || "Unknown Scholar",
+            studentName: studentProfile?.name || user.displayName || "Scholar",
             location: coords,
             contacts: studentProfile?.emergencyContacts || []
           });
           setRequestId(rId);
 
-          // SMS Broadcast
+          // 2. Broadcast SMS to Emergency Contacts
           await sendEmergencySMS(
             studentProfile?.name || user.displayName || "Scholar",
             coords,
             studentProfile?.emergencyContacts || []
           );
 
-          // Start 10s Live Tracking
+          // 3. Start 10s Live Telemetry Tracking
           trackingIntervalRef.current = setInterval(() => {
             navigator.geolocation.getCurrentPosition((newPos) => {
               const newCoords = { lat: newPos.coords.latitude, lng: newPos.coords.longitude };
@@ -159,9 +158,13 @@ export default function CampusPage() {
             });
           }, 10000);
 
+          toast({ title: "ALERT BROADCASTING", description: "Telemetry synchronized with 2026 Core." });
+
         } catch (err) {
           console.error("SOS Sync Error:", err);
         }
+      }, (err) => {
+        toast({ variant: "destructive", title: "GPS Error", description: "Could not acquire location sync." });
       });
     }
   };
@@ -209,7 +212,7 @@ export default function CampusPage() {
               onClick={deactivateSOS}
               className="w-80 h-80 rounded-full bg-slate-900 text-white flex flex-col items-center justify-center border-[16px] border-white shadow-2xl active:scale-95 transition-all"
             >
-              <span className="font-black text-4xl leading-tight">SAFE? <br/>STOP ALARM</span>
+              <span className="font-black text-4xl leading-tight text-center uppercase">SAFE? <br/>STOP ALARM</span>
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-4 text-emerald-400">RESOLVE SESSION</p>
             </button>
           ) : sosState === 'countdown' ? (
@@ -238,9 +241,9 @@ export default function CampusPage() {
           )}
         </section>
 
-        {/* Active Telemetry Cards */}
+        {/* Active Telemetry & Contact Status */}
         {sosState === 'active' && (
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-12 duration-1000">
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-12 duration-1000 pb-20">
             <Card className="border-none shadow-2xl bg-[#DC2626] text-white rounded-[3.5rem] overflow-hidden">
               <CardContent className="p-12 space-y-10">
                 <div className="flex flex-col md:flex-row justify-between items-center gap-8">
@@ -260,7 +263,9 @@ export default function CampusPage() {
                         {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
                       </div>
                     ) : (
-                      <p className="text-sm font-black animate-pulse">ACQUIRING SYNC...</p>
+                      <div className="flex items-center gap-2 justify-center md:justify-end text-sm font-black animate-pulse">
+                        <Loader2 className="h-4 w-4 animate-spin" /> ACQUIRING SYNC...
+                      </div>
                     )}
                   </div>
                 </div>
@@ -278,7 +283,7 @@ export default function CampusPage() {
                           <p className="text-[10px] opacity-60 mt-2 uppercase font-black tracking-widest">{contact.relationship}</p>
                         </div>
                         <Badge className="bg-emerald-500 text-white border-none font-black text-[9px] uppercase tracking-widest px-4 py-1">
-                          ALERT TRANSMITTED
+                          TRANSMITTED
                         </Badge>
                       </div>
                     ))}
@@ -292,21 +297,21 @@ export default function CampusPage() {
         {/* Informational Alerts */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <Card className="rounded-[3.5rem] border-none bg-white p-10 flex items-center gap-8 shadow-sm">
-            <div className="w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center">
+            <div className="w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center shrink-0">
               <AlertTriangle className="h-8 w-8" />
             </div>
             <div>
-              <h4 className="font-black text-xl text-slate-900 uppercase">Emergency Protocol</h4>
-              <p className="text-xs text-slate-400 font-bold tracking-tight">Vynesto Core ensures 2026 security compliance.</p>
+              <h4 className="font-black text-xl text-slate-900 uppercase">Hybrid Protocol</h4>
+              <p className="text-xs text-slate-400 font-bold tracking-tight">Vynesto ensures Web & Android security synchronization.</p>
             </div>
           </Card>
           <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-10 flex items-center gap-8 shadow-xl">
-            <div className="w-16 h-16 bg-white/10 text-white rounded-2xl flex items-center justify-center">
+            <div className="w-16 h-16 bg-white/10 text-white rounded-2xl flex items-center justify-center shrink-0">
               <MapPin className="h-8 w-8" />
             </div>
             <div>
-              <h4 className="font-black text-xl uppercase tracking-tight">Active Nodes</h4>
-              <p className="text-xs opacity-60 font-bold tracking-tight">Institutional security is monitoring this hub.</p>
+              <h4 className="font-black text-xl uppercase tracking-tight">Admin Node</h4>
+              <p className="text-xs opacity-60 font-bold tracking-tight">Active requests are monitored by institutional security.</p>
             </div>
           </Card>
         </div>
