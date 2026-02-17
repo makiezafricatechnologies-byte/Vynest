@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -98,6 +99,20 @@ service cloud.firestore {
         allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
         allow update, delete: if false;
       }
+    }
+
+    /**
+     * @description Rules for global emergency requests.
+     * @path /emergency_requests/{requestId}
+     * @allow (get, list) by any signed-in user for admin monitoring.
+     * @allow (create) if the studentId in the data matches the auth UID.
+     * @allow (update) by the original student to update telemetry.
+     */
+    match /emergency_requests/{requestId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
+      allow update: if isExistingDataOwner(resource.data.studentId);
+      allow delete: if false;
     }
 
     /**

@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { toast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { 
   initializeEmergencyRequest, 
   updateEmergencyLocation, 
@@ -32,6 +32,7 @@ import {
 export default function CampusPage() {
   const { user } = useUser();
   const db = useFirestore();
+  const { toast } = useToast();
   
   const [sosState, setSosState] = useState<"idle" | "holding" | "countdown" | "active">("idle");
   const [countdown, setCountdown] = useState(5);
@@ -63,6 +64,14 @@ export default function CampusPage() {
     };
   }, []);
 
+  // Handle SOS activation after countdown completes
+  useEffect(() => {
+    if (sosState === "countdown" && countdown === 0) {
+      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+      triggerSOS();
+    }
+  }, [countdown, sosState]);
+
   const stopProtocols = () => {
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
@@ -92,14 +101,7 @@ export default function CampusPage() {
     setSosState("countdown");
     setCountdown(5);
     countdownIntervalRef.current = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(countdownIntervalRef.current!);
-          triggerSOS();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setCountdown((prev) => prev - 1);
     }, 1000);
   };
 
@@ -276,7 +278,7 @@ export default function CampusPage() {
                           <p className="text-[10px] opacity-60 mt-2 uppercase font-black tracking-widest">{contact.relationship}</p>
                         </div>
                         <Badge className="bg-emerald-500 text-white border-none font-black text-[9px] uppercase tracking-widest px-4 py-1">
-                          SMS TRANSMITTED
+                          ALERT TRANSMITTED
                         </Badge>
                       </div>
                     ))}
