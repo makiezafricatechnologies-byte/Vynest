@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -41,15 +40,15 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b h-24 flex items-center shadow-sm">
+    <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b h-24 flex items-center shadow-sm font-body">
       <div className="max-w-7xl mx-auto px-4 w-full flex items-center justify-between gap-4 md:gap-8">
         
         {/* Left: Vynesto Logo */}
         <Link href="/" className="flex items-center gap-3 shrink-0 group">
-          <div className="bg-primary text-white w-12 h-12 flex items-center justify-center rounded-2xl shadow-xl text-2xl font-black group-hover:rotate-6 transition-transform duration-300">V</div>
+          <div className="bg-primary text-white w-12 h-12 flex items-center justify-center rounded-2xl shadow-xl text-2xl font-black group-hover:rotate-6 transition-transform duration-300 font-headline">V</div>
           <div className="hidden lg:flex flex-col">
             <span className="font-headline font-black text-2xl tracking-tighter leading-none text-slate-900 uppercase">VYNESTO</span>
-            <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mt-0.5">2026 Portal</span>
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-0.5">2026 Portal</span>
           </div>
         </Link>
 
@@ -62,10 +61,10 @@ export function Header() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search marketplace, hubs, or services..." 
-                className="w-full h-12 pl-14 pr-4 rounded-2xl bg-slate-50 border-slate-200 focus-visible:ring-primary focus-visible:bg-white transition-all font-medium text-slate-900 shadow-inner"
+                className="w-full h-12 pl-14 pr-4 rounded-2xl bg-slate-50 border-slate-200 focus-visible:ring-primary focus-visible:bg-white transition-all font-bold text-slate-900 shadow-inner"
               />
             </div>
-            <Button type="submit" className="h-12 rounded-xl bg-slate-900 hover:bg-primary font-bold px-6 hidden sm:flex">
+            <Button type="submit" className="h-12 rounded-xl bg-slate-900 hover:bg-primary font-black px-6 hidden sm:flex text-white shadow-lg shadow-slate-200">
               Search
             </Button>
           </form>
@@ -74,7 +73,7 @@ export function Header() {
         {/* Right: GPS Status & Scholar Identity */}
         <div className="flex items-center gap-2 md:gap-6 shrink-0">
           {/* Live GPS Card */}
-          <div className="hidden md:flex items-center gap-3 bg-slate-50 border border-slate-100 px-4 py-2 rounded-2xl shadow-sm">
+          <div className="hidden md:flex items-center gap-3 bg-slate-50 border border-slate-100 px-4 py-2 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
             {isLocating ? (
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
             ) : location ? (
@@ -96,13 +95,13 @@ export function Header() {
           </button>
 
           {user ? (
-            <Link href="/profile" className="flex items-center gap-3 pl-2">
+            <Link href="/profile" className="flex items-center gap-3 pl-2 group">
               <div className="hidden lg:block text-right">
-                <p className="text-sm font-bold text-slate-900 leading-none">{user.displayName || "Scholar"}</p>
-                <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mt-1">Verified Hub</p>
+                <p className="text-sm font-black text-slate-900 leading-none group-hover:text-primary transition-colors">{user.displayName || "Scholar"}</p>
+                <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-1">Verified Hub</p>
               </div>
               <Avatar className="h-12 w-12 border-2 border-white shadow-md hover:ring-4 hover:ring-primary/10 transition-all cursor-pointer">
-                <AvatarImage src={user.photoURL || ""} />
+                <AvatarImage src={user.photoURL || ""} className="object-cover" />
                 <AvatarFallback className="bg-primary/5 text-primary font-bold uppercase">
                   {user.displayName?.[0] || <UserIcon className="h-6 w-6" />}
                 </AvatarFallback>
@@ -110,9 +109,9 @@ export function Header() {
             </Link>
           ) : (
             <Link href="/auth">
-              <Button className="rounded-2xl h-12 px-8 font-black bg-slate-900 flex gap-3 shadow-xl shadow-slate-200">
+              <Button className="rounded-2xl h-12 px-8 font-black bg-slate-900 text-white flex gap-3 shadow-xl shadow-slate-200 hover:bg-primary transition-all">
                 <UserIcon className="h-5 w-5" />
-                <span className="hidden sm:inline">Sync Account</span>
+                <span className="hidden sm:inline">Initialize Sync</span>
               </Button>
             </Link>
           )}
