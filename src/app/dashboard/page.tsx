@@ -17,7 +17,8 @@ import {
   AlertTriangle, 
   ShieldCheck,
   Zap,
-  Briefcase
+  Briefcase,
+  ChevronRight
 } from "lucide-react";
 import Link from "next/link";
 import { Progress } from "@/components/ui/progress";
@@ -25,151 +26,135 @@ import { useUser } from "@/firebase";
 
 export default function Dashboard() {
   const { user } = useUser();
-  const isVerified = false; // This would come from firestore document
+  const isVerified = false;
 
   return (
-    <div className="pb-24 bg-background min-h-screen">
+    <div className="pb-24 bg-slate-50 min-h-screen">
       <Header />
-      <main className="max-w-screen-xl mx-auto p-6 space-y-12">
-        {/* Identity Greeting Node */}
+      <main className="max-w-screen-xl mx-auto p-6 space-y-10">
+        {/* Identity Section */}
         <section className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-          <div className="space-y-2">
-            <h1 className="text-4xl md:text-6xl leading-tight">Identity: {user?.displayName || "Scholar"}</h1>
+          <div className="space-y-1">
+            <h1 className="text-3xl md:text-5xl font-headline font-bold text-slate-900">Scholar: {user?.displayName || "New Academic"}</h1>
             <div className="flex items-center gap-3">
-              <Badge className="bg-black text-white border-2 border-black font-black uppercase text-xs h-8 px-4">NODE {user?.uid.slice(0, 5) || "00420"}</Badge>
-              <p className="font-bold text-muted-foreground uppercase tracking-widest text-sm">UoN • COMP SCI • YEAR 3</p>
+              <Badge className="bg-primary/10 text-primary border-none font-bold uppercase text-[10px] h-6 px-3">RANK: BRONZE</Badge>
+              <p className="font-bold text-slate-400 uppercase tracking-widest text-xs">UoN • COMP SCI • YEAR 3</p>
             </div>
           </div>
           
           {!isVerified && (
-            <div className="bg-warning/10 border-4 border-warning p-6 rounded-[2.5rem] brutal-shadow flex items-center gap-6 max-w-md">
-              <div className="w-16 h-16 bg-warning rounded-2xl flex items-center justify-center border-4 border-black brutal-shadow shrink-0">
-                <AlertTriangle className="h-8 w-8 text-black" />
+            <div className="bg-amber-50 border border-amber-200 p-5 rounded-2xl flex items-center gap-5 max-w-md shadow-sm">
+              <div className="w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center shadow-md shrink-0">
+                <AlertTriangle className="h-6 w-6 text-white" />
               </div>
               <div className="space-y-1">
-                <h4 className="font-black text-black">PROTOCOL WARNING</h4>
-                <p className="text-sm font-bold text-black/70 leading-tight">Verification incomplete. Escrow services and high-value gigs locked.</p>
-                <Link href="/profile" className="inline-block text-black font-black text-xs underline underline-offset-4 mt-1">INITIALIZE VERIFICATION</Link>
+                <h4 className="font-bold text-amber-900 text-sm">SECURITY WARNING</h4>
+                <p className="text-xs text-amber-700 font-medium">Protocol incomplete. High-value gigs locked.</p>
+                <Link href="/profile" className="inline-block text-amber-900 font-black text-[10px] uppercase tracking-widest underline underline-offset-4 mt-1">Verify Profile</Link>
               </div>
             </div>
           )}
         </section>
 
-        {/* Tactical Action Grid */}
+        {/* Core Balances */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="bg-primary text-white border-4 border-black rounded-[3.5rem] overflow-hidden relative brutal-shadow group transition-all hover:-translate-y-2">
+          <Card className="bg-white border-none rounded-[2rem] shadow-sm overflow-hidden relative group transition-all hover:shadow-md">
             <CardContent className="p-10 space-y-6 relative z-10">
-              <div className="flex items-center gap-3 text-white/80">
-                <Wallet className="h-6 w-6" />
-                <span className="text-lg font-black uppercase tracking-widest">Core Balance</span>
+              <div className="flex items-center gap-3 text-slate-400">
+                <Wallet className="h-5 w-5" />
+                <span className="text-xs font-bold uppercase tracking-widest">Liquid Balance</span>
               </div>
-              <div className="text-5xl md:text-7xl font-black">KSh 4,250</div>
-              <div className="flex gap-4 pt-4">
+              <div className="text-4xl md:text-6xl font-headline font-black text-slate-900">KSh 4,250</div>
+              <div className="flex gap-4 pt-2">
                 <Link href="/wallet">
-                  <Button className="bg-white text-primary border-4 border-black brutal-shadow rounded-2xl px-8 h-14 font-black text-lg active:scale-95">
-                    TOP UP <Plus className="ml-2 h-5 w-5" />
-                  </Button>
-                </Link>
-                <Link href="/wallet">
-                  <Button variant="outline" className="border-4 border-white bg-transparent text-white rounded-2xl px-8 h-14 font-black text-lg hover:bg-white/10">
-                    PLANNER
+                  <Button className="bg-primary text-white rounded-xl px-6 h-12 font-bold active:scale-95 shadow-lg shadow-primary/20">
+                    Top Up <Plus className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
               </div>
             </CardContent>
-            <div className="absolute -right-12 -bottom-12 opacity-10 group-hover:scale-110 transition-transform duration-500">
-              <Wallet className="w-64 h-64" />
+            <div className="absolute -right-8 -bottom-8 opacity-5 group-hover:scale-110 transition-transform duration-700">
+              <Wallet className="w-48 h-48" />
             </div>
           </Card>
 
-          <Card className="bg-accent text-white border-4 border-black rounded-[3.5rem] overflow-hidden relative brutal-shadow group transition-all hover:-translate-y-2">
+          <Card className="bg-slate-900 text-white border-none rounded-[2rem] shadow-xl overflow-hidden relative group transition-all">
             <CardContent className="p-10 space-y-6 relative z-10">
-              <div className="flex items-center gap-3 text-white/80">
-                <Trophy className="h-6 w-6" />
-                <span className="text-lg font-black uppercase tracking-widest">Merit Points</span>
+              <div className="flex items-center gap-3 text-white/40">
+                <Trophy className="h-5 w-5" />
+                <span className="text-xs font-bold uppercase tracking-widest">Merit Points</span>
               </div>
-              <div className="text-5xl md:text-7xl font-black">1,420 pts</div>
-              <div className="flex gap-4 pt-4">
+              <div className="text-4xl md:text-6xl font-headline font-black">1,420 pts</div>
+              <div className="flex gap-4 pt-2">
                 <Link href="/rewards">
-                  <Button className="bg-black text-white border-4 border-white brutal-shadow rounded-2xl px-8 h-14 font-black text-lg active:scale-95">
-                    REDEEM <ArrowUpRight className="ml-2 h-5 w-5" />
+                  <Button className="bg-white text-slate-900 rounded-xl px-6 h-12 font-bold active:scale-95">
+                    Redeem <ArrowUpRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
               </div>
             </CardContent>
-            <div className="absolute -right-12 -bottom-12 opacity-10 group-hover:scale-110 transition-transform duration-500">
-              <Trophy className="w-64 h-64" />
+            <div className="absolute -right-8 -bottom-8 opacity-5 group-hover:scale-110 transition-transform duration-700">
+              <Trophy className="w-48 h-48" />
             </div>
           </Card>
         </section>
 
-        {/* Fast Sync Nodes */}
-        <section className="space-y-8 pt-6">
-          <h3 className="text-3xl">Synchronization Nodes</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <Link href="/housing" className="group space-y-4">
-              <div className="aspect-square bg-white border-4 border-black rounded-[2.5rem] flex items-center justify-center text-black brutal-shadow group-hover:bg-primary group-hover:text-white transition-all active:scale-90">
-                <Bed className="h-12 w-12" />
-              </div>
-              <span className="text-sm font-black uppercase tracking-widest block text-center">Shelter Hub</span>
-            </Link>
-            <Link href="/shopping" className="group space-y-4">
-              <div className="aspect-square bg-white border-4 border-black rounded-[2.5rem] flex items-center justify-center text-black brutal-shadow group-hover:bg-accent group-hover:text-white transition-all active:scale-90">
-                <ShoppingBag className="h-12 w-12" />
-              </div>
-              <span className="text-sm font-black uppercase tracking-widest block text-center">Market Node</span>
-            </Link>
-            <Link href="/gigs" className="group space-y-4">
-              <div className="aspect-square bg-white border-4 border-black rounded-[2.5rem] flex items-center justify-center text-black brutal-shadow group-hover:bg-warning group-hover:text-white transition-all active:scale-90">
-                <Briefcase className="h-12 w-12" />
-              </div>
-              <span className="text-sm font-black uppercase tracking-widest block text-center">Gig Grid</span>
-            </Link>
-            <Link href="/campus" className="group space-y-4">
-              <div className="aspect-square bg-destructive border-4 border-black rounded-[2.5rem] flex items-center justify-center text-white brutal-shadow group-hover:scale-105 transition-all active:scale-90">
-                <Zap className="h-12 w-12" />
-              </div>
-              <span className="text-sm font-black uppercase tracking-widest block text-center text-destructive">Emergency</span>
-            </Link>
+        {/* Quick Hubs */}
+        <section className="space-y-6 pt-4">
+          <h3 className="text-xl font-headline font-bold">Synchronized Hubs</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            {[
+              { label: 'Shelter Hub', icon: Bed, href: '/housing', color: 'bg-blue-500' },
+              { label: 'Market Hub', icon: ShoppingBag, href: '/shopping', color: 'bg-primary' },
+              { label: 'Gig Hub', icon: Briefcase, href: '/gigs', color: 'bg-amber-500' },
+              { label: 'SOS Hub', icon: Zap, href: '/campus', color: 'bg-rose-500' },
+            ].map((hub) => (
+              <Link key={hub.label} href={hub.href} className="group space-y-3">
+                <div className={`aspect-square ${hub.color} rounded-[2rem] flex items-center justify-center text-white shadow-lg group-hover:scale-105 transition-all duration-300`}>
+                  <hub.icon className="h-10 w-10" />
+                </div>
+                <span className="text-[10px] font-bold uppercase tracking-widest block text-center text-slate-500">{hub.label}</span>
+              </Link>
+            ))}
           </div>
         </section>
 
-        {/* Protocol Feeds */}
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-12 pt-12">
-          <div className="lg:col-span-2 space-y-8">
-            <h3 className="text-3xl">Campus Protocol Stream</h3>
+        {/* Status Streams */}
+        <section className="grid grid-cols-1 lg:grid-cols-3 gap-10 pt-6">
+          <div className="lg:col-span-2 space-y-6">
+            <h3 className="text-xl font-headline font-bold">Campus Life Feed</h3>
             {[1, 2].map((i) => (
-              <Card key={i} className="overflow-hidden border-4 border-black rounded-[3rem] brutal-shadow group cursor-pointer bg-white">
-                <div className="relative h-64 w-full overflow-hidden">
+              <Card key={i} className="overflow-hidden border-none rounded-[2rem] shadow-sm bg-white hover:shadow-md transition-shadow cursor-pointer group">
+                <div className="relative h-60 w-full overflow-hidden">
                   <img 
-                    src={`https://picsum.photos/seed/feed${i}/1200/600`} 
-                    alt="Campus News" 
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                    src={`https://picsum.photos/seed/feed2026_${i}/1000/500`} 
+                    alt="Campus" 
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
-                  <div className="absolute top-8 left-8">
-                    <Badge className="bg-primary border-2 border-black h-10 px-6 font-black uppercase">LIVE PROTOCOL</Badge>
+                  <div className="absolute top-6 left-6">
+                    <Badge className="bg-primary border-none h-8 px-4 font-bold text-[10px] uppercase">Official Event</Badge>
                   </div>
                 </div>
-                <CardContent className="p-8 space-y-4">
-                  <h4 className="text-3xl leading-none">TECH CONVERGENCE 2024</h4>
-                  <p className="text-lg font-medium text-muted-foreground leading-relaxed">Join students from across the country for a weekend of innovation, networking, and awesome prizes.</p>
+                <CardContent className="p-6 space-y-3">
+                  <h4 className="text-xl font-bold">Academic Convergence 2026</h4>
+                  <p className="text-sm font-medium text-slate-500 leading-relaxed">Join 5,000 scholars for the ultimate networking session this December. Secure your spot now.</p>
                 </CardContent>
               </Card>
             ))}
           </div>
 
-          <div className="space-y-8">
-            <h3 className="text-3xl">Tier Telemetry</h3>
-            <Card className="border-4 border-black rounded-[3rem] brutal-shadow bg-white p-10 space-y-8">
+          <div className="space-y-6">
+            <h3 className="text-xl font-headline font-bold">Sync Progress</h3>
+            <Card className="border-none rounded-[2rem] shadow-sm bg-white p-8 space-y-6">
               <div className="flex justify-between items-end">
-                <div className="space-y-2">
-                  <h4 className="text-2xl">GOLD STATUS</h4>
-                  <p className="font-bold text-muted-foreground uppercase text-xs">Synchronization 80%</p>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-slate-900">GOLD STATUS</h4>
+                  <p className="font-bold text-slate-400 uppercase text-[10px] tracking-widest">80% Synchronized</p>
                 </div>
-                <div className="text-4xl font-black text-primary">80%</div>
+                <div className="text-3xl font-black text-primary">80%</div>
               </div>
-              <Progress value={80} className="h-6 bg-muted border-4 border-black rounded-full overflow-hidden" />
-              <Button className="w-full h-14 rounded-2xl border-4 border-black font-black brutal-shadow bg-black text-white">UPGRADE NODE</Button>
+              <Progress value={80} className="h-3 bg-slate-100" />
+              <Button className="w-full h-12 rounded-xl font-bold bg-slate-900 text-white shadow-lg shadow-slate-200">Upgrade Hub</Button>
             </Card>
           </div>
         </section>

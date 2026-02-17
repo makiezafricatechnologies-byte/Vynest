@@ -1,40 +1,47 @@
+
 {
   "placeholderImages": [
     {
-      "id": "hero-students",
-      "description": "Diverse group of happy students on a modern campus",
-      "imageUrl": "https://picsum.photos/seed/vynesto1/1200/600",
-      "imageHint": "students university"
+      "id": "safaricom-promo",
+      "description": "Professional Safaricom student data bundle promotion banner",
+      "imageUrl": "https://picsum.photos/seed/safaricom2026/1200/600",
+      "imageHint": "safaricom banner"
     },
     {
-      "id": "modern-hostel",
-      "description": "Clean, modern student studio apartment",
-      "imageUrl": "https://picsum.photos/seed/vynesto2/800/600",
-      "imageHint": "modern apartment"
+      "id": "bedsitter-luxury",
+      "description": "Modern student bedsitter apartment in Nairobi",
+      "imageUrl": "https://picsum.photos/seed/bedsitter1/800/600",
+      "imageHint": "bedsitter apartment"
     },
     {
-      "id": "gadgets-deal",
-      "description": "Latest electronic gadgets on a desk",
-      "imageUrl": "https://picsum.photos/seed/vynesto3/600/600",
-      "imageHint": "electronics gadgets"
+      "id": "single-room",
+      "description": "Affordable single room student housing",
+      "imageUrl": "https://picsum.photos/seed/single-room/800/600",
+      "imageHint": "small bedroom"
     },
     {
-      "id": "campus-event",
-      "description": "A vibrant university tech event or workshop",
-      "imageUrl": "https://picsum.photos/seed/vynesto4/800/600",
-      "imageHint": "tech workshop"
+      "id": "shared-hostel",
+      "description": "Clean shared student hostel with bunk beds",
+      "imageUrl": "https://picsum.photos/seed/hostel-shared/800/600",
+      "imageHint": "dormitory room"
     },
     {
-      "id": "ceo-portrait",
-      "description": "Professional portrait of a visionary leader",
-      "imageUrl": "https://picsum.photos/seed/ezra/400/400",
-      "imageHint": "professional man"
+      "id": "maize-flour",
+      "description": "2kg packet of premium maize flour",
+      "imageUrl": "https://picsum.photos/seed/flour/600/600",
+      "imageHint": "flour package"
     },
     {
-      "id": "footer-bg",
-      "description": "Abstract technological background",
-      "imageUrl": "https://picsum.photos/seed/footbg/1920/600",
-      "imageHint": "abstract tech"
+      "id": "beauty-kit",
+      "description": "Essential student beauty and grooming kit",
+      "imageUrl": "https://picsum.photos/seed/beauty/600/600",
+      "imageHint": "cosmetics set"
+    },
+    {
+      "id": "ceo-ezra",
+      "description": "Professional portrait of CEO Hon. Ezra Maina",
+      "imageUrl": "https://picsum.photos/seed/ezra-maina/400/400",
+      "imageHint": "visionary leader"
     }
   ]
 }
