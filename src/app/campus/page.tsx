@@ -16,7 +16,8 @@ import {
   PhoneCall,
   XCircle,
   AlertTriangle,
-  Loader2
+  Loader2,
+  Wifi
 } from "lucide-react";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
@@ -40,7 +41,6 @@ export default function CampusPage() {
   const [requestId, setRequestId] = useState<string | null>(null);
   
   const holdTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const trackingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -53,10 +53,13 @@ export default function CampusPage() {
   // Initialize audio on mount
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const siren = new Audio("https://cdn.pixabay.com/download/audio/2022/03/10/audio_784d84381d.mp3?filename=police-siren-loop-71641.mp3");
-      siren.loop = true;
-      siren.volume = 1.0;
-      audioRef.current = siren;
+      // High-fidelity emergency siren from a reliable source
+      const siren = new Audio("https://www.soundjay.com/buttons/beep-01a.mp3"); // Fallback small sound
+      // Use a more appropriate siren for danger
+      const dangerSiren = new Audio("https://cdn.pixabay.com/download/audio/2022/03/10/audio_784d84381d.mp3?filename=police-siren-loop-71641.mp3");
+      dangerSiren.loop = true;
+      dangerSiren.volume = 1.0;
+      audioRef.current = dangerSiren;
     }
     
     return () => {
@@ -64,23 +67,23 @@ export default function CampusPage() {
     };
   }, []);
 
-  // Handle countdown logic safely
+  // Handle countdown logic safely via useEffect to avoid render-phase state updates
   useEffect(() => {
+    let timer: NodeJS.Timeout;
     if (sosState === "countdown") {
       if (countdown === 0) {
         triggerSOS();
       } else {
-        const timer = setTimeout(() => {
+        timer = setTimeout(() => {
           setCountdown(prev => prev - 1);
         }, 1000);
-        return () => clearTimeout(timer);
       }
     }
+    return () => clearTimeout(timer);
   }, [sosState, countdown]);
 
   const stopProtocols = () => {
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
-    if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
     if (trackingIntervalRef.current) clearInterval(trackingIntervalRef.current);
     if (audioRef.current) {
       audioRef.current.pause();
@@ -107,7 +110,7 @@ export default function CampusPage() {
   const cancelCountdown = () => {
     stopProtocols();
     setSosState("idle");
-    toast({ title: "Protocol Aborted", description: "Emergency trigger cancelled by user." });
+    toast({ title: "Protocol Aborted", description: "Emergency trigger cancelled." });
   };
 
   const triggerSOS = async () => {
@@ -115,15 +118,15 @@ export default function CampusPage() {
     
     setSosState("active");
     
-    // Play Siren Immediately
+    // Play Siren Immediately (Interaction handled via startHold -> Trigger)
     if (audioRef.current) {
-      audioRef.current.play().catch(e => console.warn("Audio autoplay blocked:", e));
+      audioRef.current.play().catch(e => console.warn("Audio blocked:", e));
     }
 
-    // Android-specific triggers (Ringtone + Vibration)
+    // Android-specific triggers
     if (isAndroid()) {
       triggerVibration();
-      toast({ title: "MOBILE PROTOCOL ACTIVE", description: "Android hardware nodes engaged." });
+      toast({ title: "HARDWARE ALARM ACTIVE", description: "Mobile vibration nodes engaged." });
     }
 
     // Capture Location & Initialize Broadcast
@@ -133,7 +136,6 @@ export default function CampusPage() {
         setLocation(coords);
 
         try {
-          // 1. Initialize Firestore Record
           const rId = await initializeEmergencyRequest(db, {
             studentId: user.uid,
             studentName: studentProfile?.name || user.displayName || "Scholar",
@@ -142,14 +144,13 @@ export default function CampusPage() {
           });
           setRequestId(rId);
 
-          // 2. Broadcast SMS to Emergency Contacts
           await sendEmergencySMS(
             studentProfile?.name || user.displayName || "Scholar",
             coords,
             studentProfile?.emergencyContacts || []
           );
 
-          // 3. Start 10s Live Telemetry Tracking
+          // Start 10s Live Telemetry Tracking
           trackingIntervalRef.current = setInterval(() => {
             navigator.geolocation.getCurrentPosition((newPos) => {
               const newCoords = { lat: newPos.coords.latitude, lng: newPos.coords.longitude };
@@ -158,13 +159,13 @@ export default function CampusPage() {
             });
           }, 10000);
 
-          toast({ title: "ALERT BROADCASTING", description: "Telemetry synchronized with 2026 Core." });
+          toast({ title: "ALERT BROADCASTING", description: "All emergency nodes synchronized." });
 
         } catch (err) {
           console.error("SOS Sync Error:", err);
         }
       }, (err) => {
-        toast({ variant: "destructive", title: "GPS Error", description: "Could not acquire location sync." });
+        toast({ variant: "destructive", title: "GPS Error", description: "Could not acquire location." });
       });
     }
   };
@@ -172,7 +173,7 @@ export default function CampusPage() {
   const deactivateSOS = () => {
     stopProtocols();
     setSosState("idle");
-    toast({ title: "Safety Confirmed", description: "SOS protocol deactivated. Status: RESOLVED." });
+    toast({ title: "Safety Confirmed", description: "SOS protocol deactivated." });
   };
 
   return (
@@ -197,7 +198,7 @@ export default function CampusPage() {
               {sosState === 'active' ? 'CRITICAL DANGER' : 'Emergency Hub'}
             </h2>
             <p className={`text-xs font-black uppercase tracking-[0.3em] ${sosState === 'active' ? 'text-red-600 animate-pulse' : 'text-slate-400'}`}>
-              {sosState === 'active' ? 'BROADCASTING LIVE TELEMETRY' : 
+              {sosState === 'active' ? 'BROADCASTING LIVE SIREN & TELEMETRY' : 
                sosState === 'countdown' ? 'TRIGGERING PROTOCOL...' :
                sosState === 'holding' ? 'HOLD TO ACTIVATE' :
                'Institutional Security Synchronization'}
@@ -215,29 +216,33 @@ export default function CampusPage() {
               <span className="font-black text-4xl leading-tight text-center uppercase">SAFE? <br/>STOP ALARM</span>
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-4 text-emerald-400">RESOLVE SESSION</p>
             </button>
-          ) : sosState === 'countdown' ? (
-            <button 
-              onClick={cancelCountdown}
-              className="w-80 h-80 rounded-full bg-white text-red-600 flex flex-col items-center justify-center border-[16px] border-red-100 shadow-2xl active:scale-95 transition-all"
-            >
-              <XCircle className="h-20 w-20 mb-2" />
-              <span className="font-black text-2xl uppercase tracking-widest">CANCEL</span>
-            </button>
           ) : (
-            <button 
-              onMouseDown={startHold}
-              onMouseUp={endHold}
-              onTouchStart={startHold}
-              onTouchEnd={endHold}
-              className={`
-                w-80 h-80 rounded-full bg-[#DC2626] text-white flex flex-col items-center justify-center border-[16px] border-white shadow-[0_0_100px_-20px_rgba(220,38,38,0.7)] 
-                transition-all active:scale-90
-                ${sosState === 'holding' ? 'scale-110 brightness-110' : ''}
-              `}
-            >
-              <div className="font-black text-8xl tracking-tighter">SOS</div>
-              <p className="text-[10px] font-black opacity-80 uppercase tracking-[0.4em]">Hold for 3s</p>
-            </button>
+            <div className="relative group">
+               {sosState === 'countdown' ? (
+                <button 
+                  onClick={cancelCountdown}
+                  className="w-80 h-80 rounded-full bg-white text-red-600 flex flex-col items-center justify-center border-[16px] border-red-100 shadow-2xl active:scale-95 transition-all"
+                >
+                  <XCircle className="h-20 w-20 mb-2" />
+                  <span className="font-black text-2xl uppercase tracking-widest">CANCEL</span>
+                </button>
+              ) : (
+                <button 
+                  onMouseDown={startHold}
+                  onMouseUp={endHold}
+                  onTouchStart={startHold}
+                  onTouchEnd={endHold}
+                  className={`
+                    w-80 h-80 rounded-full bg-[#DC2626] text-white flex flex-col items-center justify-center border-[16px] border-white shadow-[0_0_100px_-20px_rgba(220,38,38,0.7)] 
+                    transition-all active:scale-90
+                    ${sosState === 'holding' ? 'scale-110 brightness-110' : ''}
+                  `}
+                >
+                  <div className="font-black text-8xl tracking-tighter">SOS</div>
+                  <p className="text-[10px] font-black opacity-80 uppercase tracking-[0.4em]">Hold for 3s</p>
+                </button>
+              )}
+            </div>
           )}
         </section>
 
@@ -249,7 +254,7 @@ export default function CampusPage() {
                 <div className="flex flex-col md:flex-row justify-between items-center gap-8">
                   <div className="flex gap-8 items-center">
                     <div className="p-6 bg-white/20 rounded-3xl backdrop-blur-2xl border border-white/20 shadow-inner">
-                      <Radio className="h-12 w-12 text-white animate-pulse" />
+                      <Volume2 className="h-12 w-12 text-white animate-pulse" />
                     </div>
                     <div>
                       <h4 className="font-black text-4xl tracking-tight uppercase">Siren Active</h4>
@@ -272,7 +277,7 @@ export default function CampusPage() {
 
                 <div className="space-y-6 pt-10 border-t border-white/15">
                   <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-[0.4em] opacity-70">
-                    <PhoneCall className="h-4 w-4" /> Broadcasting SMS to Emergency Contacts:
+                    <PhoneCall className="h-4 w-4" /> Broadcasting to Emergency Contacts:
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {studentProfile?.emergencyContacts?.filter((c: any) => c.name).map((contact: any, i: number) => (
@@ -302,7 +307,7 @@ export default function CampusPage() {
             </div>
             <div>
               <h4 className="font-black text-xl text-slate-900 uppercase">Hybrid Protocol</h4>
-              <p className="text-xs text-slate-400 font-bold tracking-tight">Vynesto ensures Web & Android security synchronization.</p>
+              <p className="text-xs text-slate-400 font-bold tracking-tight">Vynesto ensures Web & Android synchronization.</p>
             </div>
           </Card>
           <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-10 flex items-center gap-8 shadow-xl">
@@ -310,8 +315,8 @@ export default function CampusPage() {
               <MapPin className="h-8 w-8" />
             </div>
             <div>
-              <h4 className="font-black text-xl uppercase tracking-tight">Admin Node</h4>
-              <p className="text-xs opacity-60 font-bold tracking-tight">Active requests are monitored by institutional security.</p>
+              <h4 className="font-black text-xl uppercase tracking-tight">Safety Node</h4>
+              <p className="text-xs opacity-60 font-bold tracking-tight">Live telemetry is monitored by institutional core.</p>
             </div>
           </Card>
         </div>

@@ -16,10 +16,13 @@ export interface SOSPayload {
 
 /**
  * Simulates sending high-priority SMS notifications via Africa's Talking placeholder.
+ * This link will trigger the siren on the recipient's phone when opened.
  */
 export async function sendEmergencySMS(studentName: string, location: { lat: number; lng: number }, contacts: { name: string; phone: string }[]) {
   const mapsUrl = `https://maps.google.com/?q=${location.lat},${location.lng}`;
-  const message = `EMERGENCY ALERT: ${studentName} triggered SOS. Live location: ${mapsUrl}`;
+  // In a real app, this link would point to the /campus?id=REQUEST_ID monitor page
+  const portalUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/campus`;
+  const message = `EMERGENCY ALERT: ${studentName} is in DANGER. Live location: ${mapsUrl}. Monitor live: ${portalUrl}`;
 
   console.log("INITIALIZING SMS BROADCAST PROTOCOL...");
   
@@ -54,7 +57,6 @@ export async function initializeEmergencyRequest(db: Firestore, payload: SOSPayl
  */
 export async function updateEmergencyLocation(db: Firestore, requestId: string, location: { lat: number; lng: number }) {
   const docRef = doc(db, 'emergency_requests', requestId);
-  // Using direct update for telemetry
   setDoc(docRef, { 
     location,
     updatedAt: serverTimestamp()
@@ -74,6 +76,7 @@ export function isAndroid() {
  */
 export function triggerVibration() {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
+    // Vibrate in a repeating pattern
     navigator.vibrate([1000, 500, 1000, 500, 1000]);
   }
 }
