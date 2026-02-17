@@ -10,8 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
-  ShieldCheck, LogOut, Camera, Save, User as UserIcon, 
-  MapPin, Phone, Calendar, Star, Fingerprint, Map 
+  ShieldCheck, LogOut, Camera, User as UserIcon, 
+  MapPin, Fingerprint, Map, Loader2
 } from "lucide-react";
 import { useUser, useAuth, useFirestore } from "@/firebase";
 import { signOut, updateProfile } from "firebase/auth";
@@ -28,6 +28,7 @@ export default function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(user?.photoURL || null);
   const [profileData, setProfileData] = useState({
     name: user?.displayName || "",
     admissionNo: "",
@@ -44,6 +45,12 @@ export default function ProfilePage() {
   });
 
   useEffect(() => {
+    if (user?.photoURL) {
+      setProfilePhoto(user.photoURL);
+    }
+  }, [user]);
+
+  useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -56,6 +63,25 @@ export default function ProfilePage() {
       );
     }
   }, []);
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      const base64String = reader.result as string;
+      setProfilePhoto(base64String);
+      
+      try {
+        await updateProfile(user, { photoURL: base64String });
+        toast({ title: "Avatar Updated", description: "Your profile synchronization is complete." });
+      } catch (error: any) {
+        toast({ title: "Upload Error", description: error.message, variant: "destructive" });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,10 +99,11 @@ export default function ProfilePage() {
           ...profileData,
           id: user.uid,
           email: user.email,
+          avatarUrl: profilePhoto,
           updatedAt: new Date().toISOString(),
         }, { merge: true });
 
-        toast({ title: "Protocol Synchronized", description: "Profile data is now encrypted and stored." });
+        toast({ title: "Protocol Synchronized", description: "Identity data is now locked and secure." });
       }
     } catch (error: any) {
       toast({ title: "Sync Error", description: error.message, variant: "destructive" });
@@ -89,27 +116,33 @@ export default function ProfilePage() {
     <div className="pb-24 bg-slate-50/50 min-h-screen">
       <Header />
       <main className="max-w-4xl mx-auto p-6 space-y-12">
-        <div className="flex flex-col items-center gap-8 py-8">
+        <div className="flex flex-col items-center gap-8 py-10">
           <div className="relative group">
-            <Avatar className="w-48 h-48 border-8 border-white shadow-2xl">
-              <AvatarImage src={user?.photoURL || ""} />
-              <AvatarFallback className="bg-primary text-white text-6xl font-bold">{user?.displayName?.[0] || "S"}</AvatarFallback>
+            <Avatar className="w-56 h-56 border-8 border-white shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-transform duration-500 hover:scale-105">
+              <AvatarImage src={profilePhoto || ""} className="object-cover" />
+              <AvatarFallback className="bg-primary text-white text-6xl font-black">{user?.displayName?.[0] || "S"}</AvatarFallback>
             </Avatar>
             <button 
               onClick={() => fileInputRef.current?.click()}
-              className="absolute bottom-4 right-4 p-4 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 transition-transform"
+              className="absolute bottom-6 right-6 p-5 bg-slate-900 text-white rounded-[1.5rem] shadow-2xl hover:bg-primary transition-all active:scale-90"
             >
-              <Camera className="h-6 w-6" />
+              <Camera className="h-7 w-7" />
             </button>
-            <input type="file" ref={fileInputRef} className="hidden" accept="image/*" />
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              className="hidden" 
+              accept="image/*" 
+              onChange={handlePhotoUpload}
+            />
           </div>
-          <div className="text-center space-y-2">
-            <h1 className="text-4xl font-headline font-bold">{user?.displayName || "New Scholar"}</h1>
-            <p className="text-slate-500 font-medium">{user?.email}</p>
-            <div className="flex justify-center gap-3 pt-2">
-              <Badge className="bg-emerald-100 text-emerald-700 border-none font-bold h-8 px-4">NODE VERIFIED</Badge>
-              <Badge variant="outline" className="border-slate-200 flex items-center gap-2 h-8 px-4 font-bold">
-                <Fingerprint className="h-3 w-3" /> RANK: BRONZE
+          <div className="text-center space-y-3">
+            <h1 className="text-5xl font-headline font-black tracking-tighter">{user?.displayName || "New Scholar"}</h1>
+            <p className="text-slate-400 font-bold uppercase text-xs tracking-widest">{user?.email}</p>
+            <div className="flex justify-center gap-4 pt-4">
+              <Badge className="bg-emerald-100 text-emerald-700 border-none font-black uppercase text-[10px] h-8 px-6">NODE: VERIFIED</Badge>
+              <Badge variant="outline" className="border-slate-200 flex items-center gap-3 h-8 px-6 font-black text-[10px] uppercase">
+                <Fingerprint className="h-4 w-4 text-primary" /> RANK: BRONZE
               </Badge>
             </div>
           </div>
@@ -117,85 +150,89 @@ export default function ProfilePage() {
 
         <form onSubmit={handleSave} className="space-y-12">
           {/* Identity Credentials */}
-          <Card className="rounded-[2.5rem] border-none bg-white p-10 smart-shadow">
-            <CardHeader className="p-0 mb-8 border-b pb-6">
-              <CardTitle className="text-2xl flex items-center gap-3 font-headline">
-                <UserIcon className="h-6 w-6 text-primary" /> Identity Credentials
+          <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
+            <CardHeader className="p-0 mb-10 border-b pb-8">
+              <CardTitle className="text-3xl flex items-center gap-4 font-headline font-black">
+                <UserIcon className="h-8 w-8 text-primary" /> IDENTITY HUB
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0 grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-2">
-                <Label className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Full Designation</Label>
+            <CardContent className="p-0 grid grid-cols-1 md:grid-cols-2 gap-10">
+              <div className="space-y-3">
+                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Full Legal Designation</Label>
                 <Input 
                   value={profileData.name} 
                   onChange={(e) => setProfileData({...profileData, name: e.target.value})}
-                  className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner" 
+                  className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" 
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Admission Number (Required)</Label>
+              <div className="space-y-3">
+                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Admission Number (REQUIRED)</Label>
                 <Input 
                   required
                   value={profileData.admissionNo}
                   onChange={(e) => setProfileData({...profileData, admissionNo: e.target.value})}
-                  placeholder="CIT-01-0000/2024"
-                  className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner" 
+                  placeholder="CIT-01-0000/2026"
+                  className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" 
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Temporal Node (DOB)</Label>
+              <div className="space-y-3">
+                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Temporal Node (DOB)</Label>
                 <Input 
                   type="date"
                   value={profileData.dob}
                   onChange={(e) => setProfileData({...profileData, dob: e.target.value})}
-                  className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner" 
+                  className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" 
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Institution Hub</Label>
+              <div className="space-y-3">
+                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Institution Hub</Label>
                 <Input 
                   value={profileData.institution}
                   onChange={(e) => setProfileData({...profileData, institution: e.target.value})}
                   placeholder="University of Nairobi"
-                  className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner" 
+                  className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" 
                 />
               </div>
             </CardContent>
           </Card>
 
-          {/* GPS Node */}
-          <Card className="rounded-[2.5rem] border-none bg-primary text-white p-10 smart-shadow overflow-hidden relative">
-            <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-8">
-              <div className="space-y-2">
-                <h3 className="text-2xl font-headline font-bold flex items-center gap-3">
-                  <Map className="h-6 w-6" /> Location Synchronization
+          {/* GPS Node Card */}
+          <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-12 shadow-2xl overflow-hidden relative group">
+            <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-10">
+              <div className="space-y-3 text-center md:text-left">
+                <h3 className="text-3xl font-headline font-black flex items-center justify-center md:justify-start gap-4">
+                  <Map className="h-8 w-8 text-primary" /> LOCATION SYNC
                 </h3>
-                <p className="opacity-80 font-medium">Your current GPS coordinates are synced for emergency protocol broadcasting.</p>
+                <p className="opacity-60 font-bold uppercase text-xs tracking-widest leading-relaxed max-w-sm">Live GPS coordinates are locked for emergency protocol broadcasting.</p>
               </div>
               {profileData.gpsLocation ? (
-                <div className="bg-white/10 backdrop-blur-md p-6 rounded-3xl border border-white/20 text-center space-y-1">
-                  <p className="text-[10px] font-bold uppercase tracking-widest opacity-60">Status: LOCKED</p>
-                  <p className="font-mono font-bold">{profileData.gpsLocation.lat.toFixed(6)}, {profileData.gpsLocation.lng.toFixed(6)}</p>
+                <div className="bg-primary/20 backdrop-blur-xl p-8 rounded-[2.5rem] border border-primary/20 text-center space-y-2 shadow-2xl">
+                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">STATUS: SYNCED</p>
+                  <p className="font-mono font-black text-2xl tracking-tight text-white">
+                    {profileData.gpsLocation.lat.toFixed(6)}° <br/> {profileData.gpsLocation.lng.toFixed(6)}°
+                  </p>
                 </div>
               ) : (
-                <Button className="bg-white text-primary rounded-2xl h-14 px-8 font-bold">Initialize GPS</Button>
+                <Button className="bg-white text-slate-900 rounded-[1.5rem] h-16 px-12 font-black text-lg hover:bg-primary hover:text-white transition-all">
+                  INITIALIZE GPS
+                </Button>
               )}
             </div>
-            <MapPin className="absolute -right-12 -bottom-12 w-48 h-48 opacity-10" />
+            <MapPin className="absolute -right-20 -bottom-20 w-80 h-80 opacity-5 group-hover:scale-110 transition-transform duration-1000" />
           </Card>
 
           {/* Emergency Protocols */}
-          <Card className="rounded-[2.5rem] border-none bg-white p-10 smart-shadow">
-            <CardHeader className="p-0 mb-8 border-b pb-6">
-              <CardTitle className="text-2xl flex items-center gap-3 font-headline text-rose-600">
-                <ShieldCheck className="h-6 w-6" /> Emergency Protocols
+          <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
+            <CardHeader className="p-0 mb-10 border-b pb-8">
+              <CardTitle className="text-3xl flex items-center gap-4 font-headline font-black text-rose-600">
+                <ShieldCheck className="h-8 w-8" /> EMERGENCY CONTACTS
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0 space-y-8">
+            <CardContent className="p-0 space-y-10">
               {profileData.emergencyContacts.map((contact, i) => (
-                <div key={i} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div key={i} className="grid grid-cols-1 md:grid-cols-3 gap-8 p-8 bg-slate-50 rounded-[2.5rem] border border-slate-100">
                   <div className="space-y-2">
-                    <Label className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Contact {i+1} Name</Label>
+                    <Label className="text-slate-400 font-black uppercase text-[10px] tracking-widest">Contact {i+1} Name</Label>
                     <Input 
                       value={contact.name}
                       onChange={(e) => {
@@ -203,11 +240,11 @@ export default function ProfilePage() {
                         newContacts[i].name = e.target.value;
                         setProfileData({...profileData, emergencyContacts: newContacts});
                       }}
-                      className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner" 
+                      className="h-14 rounded-2xl bg-white border-none shadow-sm font-bold" 
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Relationship</Label>
+                    <Label className="text-slate-400 font-black uppercase text-[10px] tracking-widest">Relationship</Label>
                     <Input 
                       value={contact.relationship}
                       onChange={(e) => {
@@ -215,11 +252,11 @@ export default function ProfilePage() {
                         newContacts[i].relationship = e.target.value;
                         setProfileData({...profileData, emergencyContacts: newContacts});
                       }}
-                      className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner" 
+                      className="h-14 rounded-2xl bg-white border-none shadow-sm font-bold" 
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Phone Synchronization</Label>
+                    <Label className="text-slate-400 font-black uppercase text-[10px] tracking-widest">Phone Synchronization</Label>
                     <Input 
                       value={contact.phone}
                       onChange={(e) => {
@@ -227,7 +264,7 @@ export default function ProfilePage() {
                         newContacts[i].phone = e.target.value;
                         setProfileData({...profileData, emergencyContacts: newContacts});
                       }}
-                      className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner" 
+                      className="h-14 rounded-2xl bg-white border-none shadow-sm font-bold" 
                     />
                   </div>
                 </div>
@@ -235,12 +272,12 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
-          <div className="flex gap-6 pb-12">
-            <Button type="submit" className="flex-1 h-16 rounded-[2rem] text-xl font-bold shadow-2xl shadow-primary/30" disabled={isLoading}>
-              {isLoading ? "Syncing Nodes..." : "Synchronize Identity"}
+          <div className="flex gap-6 pb-20">
+            <Button type="submit" className="flex-1 h-20 rounded-[2.5rem] text-2xl font-black bg-primary shadow-2xl shadow-primary/20 hover:scale-[1.02] transition-transform" disabled={isLoading}>
+              {isLoading ? <Loader2 className="h-8 w-8 animate-spin" /> : "SYNCHRONIZE IDENTITY"}
             </Button>
-            <Button type="button" variant="outline" onClick={() => signOut(auth).then(() => router.push("/"))} className="h-16 rounded-[2rem] px-10 text-rose-600 border-rose-100 hover:bg-rose-50">
-              <LogOut className="h-6 w-6" />
+            <Button type="button" variant="outline" onClick={() => signOut(auth).then(() => router.push("/"))} className="h-20 rounded-[2.5rem] px-12 text-rose-600 border-rose-100 hover:bg-rose-50 transition-colors">
+              <LogOut className="h-8 w-8" />
             </Button>
           </div>
         </form>

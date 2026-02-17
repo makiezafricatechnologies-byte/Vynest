@@ -8,7 +8,7 @@ import { Header } from '@/components/layout/Header';
 import { 
   Zap, MapPin, Briefcase, Flame, Star, 
   ArrowRight, Clock, ShieldCheck, ArrowUpRight,
-  GraduationCap, Phone, Mail
+  Phone, Mail
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -51,7 +51,7 @@ export default function LandingPage() {
     if (!courseApi) return;
     const interval = setInterval(() => {
       courseApi.scrollNext();
-    }, 2000); // 2 seconds interval
+    }, 2000); 
     return () => clearInterval(interval);
   }, [courseApi]);
 
@@ -60,48 +60,55 @@ export default function LandingPage() {
       <Header />
 
       <main className="flex-1 space-y-16 pb-24">
-        {/* Wide Rectangular Course Slider */}
-        <section className="pt-6">
-          <div className="max-w-[1400px] mx-auto px-4">
-            <Carousel setApi={setCourseApi} className="w-full rounded-[2.5rem] overflow-hidden shadow-2xl" opts={{ loop: true }}>
-              <CarouselContent>
-                {COURSES.map((course) => (
-                  <CarouselItem key={course.id}>
-                    <div className="relative h-[300px] md:h-[450px] bg-slate-900 group">
-                      <img src={course.img} className="absolute inset-0 w-full h-full object-cover opacity-60 transition-transform duration-1000 group-hover:scale-105" alt={course.title} />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent p-12 flex flex-col justify-end text-white">
-                        <div className="max-w-2xl space-y-4">
-                          <Badge className="bg-primary text-white border-none px-4 py-1 font-black text-[10px] uppercase tracking-widest">{course.category} Hub</Badge>
-                          <h2 className="text-4xl md:text-6xl font-headline font-black tracking-tighter leading-none">{course.title}</h2>
-                          <div className="flex items-center gap-6 pt-2">
-                            <span className="text-sm font-bold opacity-80 uppercase tracking-widest">Instructor: {course.instructor}</span>
-                            <Link href={user ? "/wellness" : "/auth"}>
-                              <Button className="h-12 px-8 rounded-xl bg-white text-slate-900 font-black hover:bg-primary hover:text-white transition-all">Start Course</Button>
-                            </Link>
-                          </div>
+        {/* Full-width Rectangular Course Slider */}
+        <section className="w-full">
+          <Carousel setApi={setCourseApi} className="w-full" opts={{ loop: true }}>
+            <CarouselContent className="ml-0">
+              {COURSES.map((course) => (
+                <CarouselItem key={course.id} className="pl-0">
+                  <div className="relative h-[350px] md:h-[500px] bg-slate-900 group">
+                    <img 
+                      src={course.img} 
+                      className="absolute inset-0 w-full h-full object-cover opacity-70 transition-transform duration-[2000ms] group-hover:scale-105" 
+                      alt={course.title}
+                      data-ai-hint="academic course"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent p-12 flex flex-col justify-end text-white">
+                      <div className="max-w-4xl mx-auto w-full space-y-4">
+                        <Badge className="bg-primary text-white border-none px-4 py-1 font-black text-[10px] uppercase tracking-widest">Premium Academy</Badge>
+                        <h2 className="text-4xl md:text-7xl font-headline font-black tracking-tighter leading-none">{course.title}</h2>
+                        <div className="flex items-center gap-6 pt-2">
+                          <span className="text-sm font-bold opacity-80 uppercase tracking-widest">Instructor: {course.instructor}</span>
+                          <Link href={user ? "/wellness" : "/auth"}>
+                            <Button className="h-14 px-10 rounded-2xl bg-white text-slate-900 font-black hover:bg-primary hover:text-white transition-all shadow-xl shadow-white/10">Start Syncing</Button>
+                          </Link>
                         </div>
                       </div>
                     </div>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-            </Carousel>
-          </div>
+                  </div>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+          </Carousel>
         </section>
 
-        {/* 1. Shopping First (Flash Sync Deals) */}
-        <section className="max-w-7xl mx-auto px-4 space-y-8">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 p-8 bg-slate-50 rounded-[3rem] border border-slate-100">
-            <div className="space-y-1">
-              <h2 className="text-3xl font-headline font-black flex items-center gap-4 tracking-tighter">
-                <Flame className="text-orange-500 h-8 w-8 animate-pulse" /> FLASH DEALS
+        {/* 1. Shopping First (Smart Marketplace) */}
+        <section className="max-w-7xl mx-auto px-4 space-y-10">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+            <div className="space-y-2">
+              <h2 className="text-4xl font-headline font-black tracking-tighter flex items-center gap-3">
+                <Flame className="text-orange-500 h-10 w-10" /> SMART MARKETPLACE
               </h2>
-              <p className="text-slate-500 font-medium">Limited time offers for campus essentials.</p>
+              <div className="flex items-center gap-4 bg-slate-900 text-white px-5 py-2 rounded-2xl shadow-xl">
+                <Clock className="h-5 w-5 text-amber-400" /> 
+                <span className="font-mono font-black text-sm tracking-widest">ENDS IN: {timeLeft.d}d {timeLeft.h}h {timeLeft.m}m {timeLeft.s}s</span>
+              </div>
             </div>
-            <div className="flex items-center gap-4 bg-slate-900 text-white px-6 py-3 rounded-[1.5rem] shadow-xl">
-              <Clock className="h-5 w-5 text-amber-400" /> 
-              <span className="font-mono font-black text-lg tracking-widest">{timeLeft.d}d {timeLeft.h}h {timeLeft.m}m {timeLeft.s}s</span>
-            </div>
+            <Link href="/shopping">
+              <Button variant="link" className="text-primary font-black flex items-center gap-2 p-0 text-lg">
+                View All Deals <ArrowUpRight className="h-6 w-6" />
+              </Button>
+            </Link>
           </div>
           
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
@@ -111,38 +118,42 @@ export default function LandingPage() {
               { name: "Wireless Study Pods", price: 2400, old: 3500, img: "https://picsum.photos/seed/pods/600/600", category: "Tech" },
               { name: "Smart LED Table Lamp", price: 1100, old: 1800, img: "https://picsum.photos/seed/lamp/600/600", category: "Study" }
             ].map((prod, i) => (
-              <div key={i} className="bg-white rounded-[2.5rem] p-5 shadow-sm border border-slate-50 hover:shadow-xl transition-all duration-500 group">
+              <div key={i} className="bg-white rounded-[2.5rem] p-5 shadow-sm border border-slate-50 hover:shadow-2xl transition-all duration-500 group">
                 <div className="aspect-square relative rounded-[2rem] overflow-hidden bg-slate-50 mb-4">
-                  <img src={prod.img} alt={prod.name} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700" />
+                  <img src={prod.img} alt={prod.name} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700" data-ai-hint="product image" />
                   <Badge className="absolute top-4 left-4 bg-rose-500 border-none px-3 py-1 font-black shadow-lg">-{Math.round((1 - prod.price/prod.old) * 100)}%</Badge>
                 </div>
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{prod.category}</p>
-                    <h4 className="font-black text-slate-800 text-sm line-clamp-1">{prod.name}</h4>
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{prod.category}</p>
+                    <h4 className="font-black text-slate-800 text-base line-clamp-1">{prod.name}</h4>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-primary font-black text-xl tracking-tighter">KSh {prod.price}</span>
-                    <span className="text-slate-300 text-[10px] line-through font-bold">KSh {prod.old}</span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex flex-col">
+                      <span className="text-primary font-black text-xl tracking-tighter">KSh {prod.price}</span>
+                      <span className="text-slate-300 text-[10px] line-through font-bold">KSh {prod.old}</span>
+                    </div>
+                    <Link href="/shopping">
+                      <Button size="icon" className="rounded-xl h-10 w-10 bg-slate-900 text-white hover:bg-primary transition-all">
+                        <ArrowRight className="h-5 w-5" />
+                      </Button>
+                    </Link>
                   </div>
-                  <Link href="/shopping">
-                    <Button className="w-full rounded-xl h-12 font-black bg-slate-900 text-white hover:bg-primary transition-all">Buy Now</Button>
-                  </Link>
                 </div>
               </div>
             ))}
           </div>
         </section>
 
-        {/* 2. Houses Second (Verified Housing Hubs) */}
-        <section className="max-w-7xl mx-auto px-4 space-y-8">
+        {/* 2. Houses Second (Verified Hubs) */}
+        <section className="max-w-7xl mx-auto px-4 space-y-10">
           <div className="flex justify-between items-end">
-            <div className="space-y-1">
-              <h2 className="text-3xl font-headline font-black tracking-tighter">Verified Housing</h2>
-              <p className="text-slate-500 font-medium">Safe, vetted student residences for 2026.</p>
+            <div className="space-y-2">
+              <h2 className="text-4xl font-headline font-black tracking-tighter">VERIFIED HOUSING</h2>
+              <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Secure Student Hubs 2026</p>
             </div>
             <Link href="/housing" className="text-primary font-black flex items-center gap-2 hover:gap-4 transition-all">
-              Explore All <ArrowUpRight className="h-5 w-5" />
+              Explore Hubs <ArrowUpRight className="h-5 w-5" />
             </Link>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
@@ -152,30 +163,30 @@ export default function LandingPage() {
               { type: "Shared Hostel", price: 4200, loc: "Central Hub", img: "https://picsum.photos/seed/shared1/800/600", status: "Verified" },
               { type: "Studio Suite", price: 8000, loc: "West Hub Range", img: "https://picsum.photos/seed/bed2/800/600", status: "New" }
             ].map((house, i) => (
-              <div key={i} className="bg-white rounded-[2.5rem] overflow-hidden shadow-sm border border-slate-100 group cursor-pointer hover:shadow-xl transition-all duration-500">
+              <div key={i} className="bg-white rounded-[2.5rem] overflow-hidden shadow-sm border border-slate-100 group cursor-pointer hover:shadow-2xl transition-all duration-500">
                 <div className="aspect-[4/3] relative overflow-hidden">
-                  <img src={house.img} alt={house.type} className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-1000" />
+                  <img src={house.img} alt={house.type} className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-1000" data-ai-hint="student room" />
                   <div className="absolute top-4 left-4">
                     <Badge className="bg-white/95 text-primary backdrop-blur-md font-black flex items-center gap-2 px-3 py-1 shadow-lg rounded-xl">
                       <ShieldCheck className="h-4 w-4" /> {house.status}
                     </Badge>
                   </div>
                 </div>
-                <div className="p-6 space-y-3">
+                <div className="p-6 space-y-4">
                   <div>
-                    <h4 className="font-black text-slate-900 text-lg leading-tight">{house.type}</h4>
-                    <div className="flex items-center gap-2 text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+                    <h4 className="font-black text-slate-900 text-xl leading-tight tracking-tight">{house.type}</h4>
+                    <div className="flex items-center gap-2 text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">
                       <MapPin className="h-3.5 w-3.5 text-primary" /> {house.loc}
                     </div>
                   </div>
-                  <div className="pt-4 flex justify-between items-center border-t border-slate-50">
+                  <div className="flex justify-between items-center pt-4 border-t border-slate-50">
                     <div className="flex flex-col">
-                      <span className="text-primary font-black text-xl tracking-tighter">KSh {house.price}</span>
-                      <span className="text-[10px] font-bold text-slate-300 uppercase">Per Month</span>
+                      <span className="text-primary font-black text-2xl tracking-tighter">KSh {house.price}</span>
+                      <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Monthly Sync</span>
                     </div>
                     <Link href="/housing">
-                      <Button variant="outline" size="icon" className="h-10 w-10 rounded-xl border-slate-100 group-hover:bg-primary group-hover:text-white transition-all">
-                        <ArrowRight className="h-4 w-4" />
+                      <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl border-slate-200 group-hover:bg-primary group-hover:text-white transition-all shadow-sm">
+                        <ArrowRight className="h-5 w-5" />
                       </Button>
                     </Link>
                   </div>
@@ -186,12 +197,12 @@ export default function LandingPage() {
         </section>
 
         {/* 3. Gigs Third (Live Opportunities) */}
-        <section className="max-w-7xl mx-auto px-4 space-y-8">
-          <div className="space-y-1">
-            <h3 className="text-3xl font-headline font-black tracking-tighter flex items-center gap-4">
-              <Briefcase className="text-primary h-8 w-8" /> Scholar Gigs
+        <section className="max-w-7xl mx-auto px-4 space-y-10">
+          <div className="space-y-2">
+            <h3 className="text-4xl font-headline font-black tracking-tighter flex items-center gap-3">
+              <Briefcase className="text-primary h-10 w-10" /> SCHOLAR GIGS
             </h3>
-            <p className="text-slate-500 font-medium">Monetize your skills with verified academic opportunities.</p>
+            <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Professional Synchronization Opportunities</p>
           </div>
           <Carousel className="w-full">
             <CarouselContent>
@@ -201,27 +212,27 @@ export default function LandingPage() {
                 { title: "Algorithm Tutor", company: "Academy Central", type: "Part-time", amount: "5,000", desc: "Assist peers with academic protocol mastery." }
               ].map((gig, i) => (
                 <CarouselItem key={i} className="basis-full md:basis-1/2 lg:basis-1/3 pl-6">
-                  <div className="bg-slate-900 rounded-[2.5rem] p-10 h-[380px] border border-slate-800 shadow-2xl flex flex-col justify-between group relative overflow-hidden text-white">
+                  <div className="bg-slate-900 rounded-[3rem] p-10 h-[400px] border border-slate-800 shadow-2xl flex flex-col justify-between group relative overflow-hidden text-white hover:border-primary transition-all duration-500">
                     <div className="relative z-10 flex justify-between items-start">
-                      <div className="space-y-1">
+                      <div className="space-y-2">
                         <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">{gig.company}</p>
-                        <Badge className="bg-primary/20 text-primary border-none px-4 py-1 font-bold">{gig.type}</Badge>
+                        <Badge className="bg-primary/20 text-primary border-none px-5 py-1.5 font-black uppercase text-[10px]">{gig.type}</Badge>
                       </div>
                       <div className="text-right">
-                        <p className="text-[10px] font-black opacity-40 uppercase tracking-widest">Reward</p>
-                        <p className="text-2xl font-black text-primary tracking-tighter">KSh {gig.amount}</p>
+                        <p className="text-[10px] font-black opacity-40 uppercase tracking-widest">Scholar Reward</p>
+                        <p className="text-3xl font-black text-primary tracking-tighter">KSh {gig.amount}</p>
                       </div>
                     </div>
-                    <div className="space-y-3 relative z-10">
-                      <h4 className="text-2xl font-black tracking-tight">{gig.title}</h4>
-                      <p className="text-slate-400 text-sm font-medium line-clamp-2">{gig.desc}</p>
+                    <div className="space-y-4 relative z-10">
+                      <h4 className="text-3xl font-black tracking-tighter leading-none">{gig.title}</h4>
+                      <p className="text-slate-400 text-sm font-medium leading-relaxed">{gig.desc}</p>
                     </div>
                     <Link href={user ? "/profile" : "/auth"}>
-                      <Button className="w-full h-12 rounded-xl bg-white text-slate-900 font-black hover:bg-primary hover:text-white transition-all">
-                        Apply Now
+                      <Button className="w-full h-14 rounded-2xl bg-white text-slate-900 font-black hover:bg-primary hover:text-white transition-all shadow-xl">
+                        Apply for Sync
                       </Button>
                     </Link>
-                    <div className="absolute top-0 right-0 w-48 h-48 bg-primary/10 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2" />
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2" />
                   </div>
                 </CarouselItem>
               ))}
@@ -231,16 +242,26 @@ export default function LandingPage() {
       </main>
 
       {/* Smart Brand Footer 2026 */}
-      <footer className="bg-[#0A0C10] text-white pt-24 pb-12 px-6 relative overflow-hidden">
+      <footer className="bg-[#0A0C10] text-white pt-24 pb-12 px-6 relative overflow-hidden border-t border-white/5">
         <div className="absolute inset-0 opacity-10 pointer-events-none">
-          <img src="https://picsum.photos/seed/cityfooter/1920/1080" className="w-full h-full object-cover" alt="footer-bg" />
+          <img 
+            src="https://picsum.photos/seed/cityfooter/1920/1080" 
+            className="w-full h-full object-cover" 
+            alt="footer-bg"
+            data-ai-hint="city skyline"
+          />
         </div>
         
         <div className="max-w-7xl mx-auto space-y-16 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
             <div className="lg:col-span-5 space-y-8">
               <div className="flex items-center gap-6">
-                <img src="https://picsum.photos/seed/ezra-maina/200/200" className="w-24 h-24 rounded-[2rem] border-4 border-white shadow-2xl object-cover" alt="CEO" />
+                <img 
+                  src="https://picsum.photos/seed/ezra-maina/200/200" 
+                  className="w-24 h-24 rounded-[2rem] border-4 border-white shadow-2xl object-cover" 
+                  alt="CEO"
+                  data-ai-hint="ceo portrait"
+                />
                 <div>
                   <h4 className="text-white font-black text-2xl tracking-tighter">Hon. Ezra Maina</h4>
                   <p className="text-primary font-black text-[10px] uppercase tracking-[0.3em] mt-2">CEO, Vynesto Portal</p>
