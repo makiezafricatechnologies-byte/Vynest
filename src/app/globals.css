@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,17 +11,14 @@
     --card-foreground: 260 20% 10%;
     --popover: 0 0% 100%;
     --popover-foreground: 260 20% 10%;
-    /* Violet Core #6B46C1 */
     --primary: 258 52% 52%;
     --primary-foreground: 0 0% 100%;
     --secondary: 260 20% 94%;
     --secondary-foreground: 260 60% 30%;
     --muted: 260 10% 90%;
     --muted-foreground: 260 10% 40%;
-    /* Emerald Action #10B981 */
     --accent: 160 84% 39%;
     --accent-foreground: 0 0% 100%;
-    /* Amber Signal #F59E0B */
     --warning: 38 92% 50%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
@@ -47,6 +45,10 @@
   @apply shadow-[8px_8px_0px_0px_rgba(0,0,0,1)];
 }
 
+.brutal-shadow-sm {
+  @apply shadow-[4px_4px_0px_0px_rgba(0,0,0,1)];
+}
+
 .brutal-btn {
   @apply active:scale-95 transition-all duration-150 brutal-shadow border-4 border-black font-black uppercase;
 }
@@ -66,4 +68,12 @@
 
 .tab-bar-safe {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

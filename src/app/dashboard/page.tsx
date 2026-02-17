@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Header } from "@/components/layout/Header";
@@ -15,13 +16,16 @@ import {
   Brain, 
   AlertTriangle, 
   ShieldCheck,
-  Zap
+  Zap,
+  Briefcase
 } from "lucide-react";
 import Link from "next/link";
 import { Progress } from "@/components/ui/progress";
+import { useUser } from "@/firebase";
 
 export default function Dashboard() {
-  const isVerified = false; // Simulated status
+  const { user } = useUser();
+  const isVerified = false; // This would come from firestore document
 
   return (
     <div className="pb-24 bg-background min-h-screen">
@@ -30,9 +34,9 @@ export default function Dashboard() {
         {/* Identity Greeting Node */}
         <section className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div className="space-y-2">
-            <h1 className="text-4xl md:text-6xl leading-tight">Identity: James</h1>
+            <h1 className="text-4xl md:text-6xl leading-tight">Identity: {user?.displayName || "Scholar"}</h1>
             <div className="flex items-center gap-3">
-              <Badge className="bg-black text-white border-2 border-black font-black uppercase text-xs h-8 px-4">NODE 00420</Badge>
+              <Badge className="bg-black text-white border-2 border-black font-black uppercase text-xs h-8 px-4">NODE {user?.uid.slice(0, 5) || "00420"}</Badge>
               <p className="font-bold text-muted-foreground uppercase tracking-widest text-sm">UoN • COMP SCI • YEAR 3</p>
             </div>
           </div>
@@ -45,7 +49,7 @@ export default function Dashboard() {
               <div className="space-y-1">
                 <h4 className="font-black text-black">PROTOCOL WARNING</h4>
                 <p className="text-sm font-bold text-black/70 leading-tight">Verification incomplete. Escrow services and high-value gigs locked.</p>
-                <Link href="/verify" className="inline-block text-black font-black text-xs underline underline-offset-4 mt-1">INITIALIZE VERIFICATION</Link>
+                <Link href="/profile" className="inline-block text-black font-black text-xs underline underline-offset-4 mt-1">INITIALIZE VERIFICATION</Link>
               </div>
             </div>
           )}
@@ -61,12 +65,16 @@ export default function Dashboard() {
               </div>
               <div className="text-5xl md:text-7xl font-black">KSh 4,250</div>
               <div className="flex gap-4 pt-4">
-                <Button className="bg-white text-primary border-4 border-black brutal-shadow rounded-2xl px-8 h-14 font-black text-lg active:scale-95">
-                  TOP UP <Plus className="ml-2 h-5 w-5" />
-                </Button>
-                <Button variant="outline" className="border-4 border-white bg-transparent text-white rounded-2xl px-8 h-14 font-black text-lg hover:bg-white/10">
-                  SURVIVOR PLAN
-                </Button>
+                <Link href="/wallet">
+                  <Button className="bg-white text-primary border-4 border-black brutal-shadow rounded-2xl px-8 h-14 font-black text-lg active:scale-95">
+                    TOP UP <Plus className="ml-2 h-5 w-5" />
+                  </Button>
+                </Link>
+                <Link href="/wallet">
+                  <Button variant="outline" className="border-4 border-white bg-transparent text-white rounded-2xl px-8 h-14 font-black text-lg hover:bg-white/10">
+                    PLANNER
+                  </Button>
+                </Link>
               </div>
             </CardContent>
             <div className="absolute -right-12 -bottom-12 opacity-10 group-hover:scale-110 transition-transform duration-500">
@@ -82,9 +90,11 @@ export default function Dashboard() {
               </div>
               <div className="text-5xl md:text-7xl font-black">1,420 pts</div>
               <div className="flex gap-4 pt-4">
-                <Button className="bg-black text-white border-4 border-white brutal-shadow rounded-2xl px-8 h-14 font-black text-lg active:scale-95">
-                  REDEEM <ArrowUpRight className="ml-2 h-5 w-5" />
-                </Button>
+                <Link href="/rewards">
+                  <Button className="bg-black text-white border-4 border-white brutal-shadow rounded-2xl px-8 h-14 font-black text-lg active:scale-95">
+                    REDEEM <ArrowUpRight className="ml-2 h-5 w-5" />
+                  </Button>
+                </Link>
               </div>
             </CardContent>
             <div className="absolute -right-12 -bottom-12 opacity-10 group-hover:scale-110 transition-transform duration-500">
@@ -109,11 +119,11 @@ export default function Dashboard() {
               </div>
               <span className="text-sm font-black uppercase tracking-widest block text-center">Market Node</span>
             </Link>
-            <Link href="/wellness" className="group space-y-4">
-              <div className="aspect-square bg-white border-4 border-black rounded-[2.5rem] flex items-center justify-center text-black brutal-shadow group-hover:bg-purple-600 group-hover:text-white transition-all active:scale-90">
-                <Brain className="h-12 w-12" />
+            <Link href="/gigs" className="group space-y-4">
+              <div className="aspect-square bg-white border-4 border-black rounded-[2.5rem] flex items-center justify-center text-black brutal-shadow group-hover:bg-warning group-hover:text-white transition-all active:scale-90">
+                <Briefcase className="h-12 w-12" />
               </div>
-              <span className="text-sm font-black uppercase tracking-widest block text-center">Brain Sync</span>
+              <span className="text-sm font-black uppercase tracking-widest block text-center">Gig Grid</span>
             </Link>
             <Link href="/campus" className="group space-y-4">
               <div className="aspect-square bg-destructive border-4 border-black rounded-[2.5rem] flex items-center justify-center text-white brutal-shadow group-hover:scale-105 transition-all active:scale-90">
@@ -143,16 +153,6 @@ export default function Dashboard() {
                 <CardContent className="p-8 space-y-4">
                   <h4 className="text-3xl leading-none">TECH CONVERGENCE 2024</h4>
                   <p className="text-lg font-medium text-muted-foreground leading-relaxed">Join students from across the country for a weekend of innovation, networking, and awesome prizes.</p>
-                  <div className="flex items-center gap-4 pt-4">
-                    <div className="flex -space-x-3">
-                      {[1, 2, 3].map((u) => (
-                        <div key={u} className="w-10 h-10 rounded-full border-2 border-black bg-muted overflow-hidden">
-                          <img src={`https://picsum.photos/seed/u${u}/100/100`} alt="user" />
-                        </div>
-                      ))}
-                    </div>
-                    <span className="text-sm font-black uppercase text-muted-foreground tracking-widest">240+ SYNCED</span>
-                  </div>
                 </CardContent>
               </Card>
             ))}
@@ -168,23 +168,7 @@ export default function Dashboard() {
                 </div>
                 <div className="text-4xl font-black text-primary">80%</div>
               </div>
-              <Progress value={80} className="h-6 bg-muted border-4 border-black rounded-full overflow-hidden">
-                <div className="h-full bg-primary" />
-              </Progress>
-              <div className="pt-4 space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center border-2 border-black">
-                    <ShieldCheck className="w-4 h-4 text-white" />
-                  </div>
-                  <span className="text-sm font-black uppercase">Free Shuttle Access</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center border-2 border-black">
-                    <ShieldCheck className="w-4 h-4 text-white" />
-                  </div>
-                  <span className="text-sm font-black uppercase">Zero Marketplace Fees</span>
-                </div>
-              </div>
+              <Progress value={80} className="h-6 bg-muted border-4 border-black rounded-full overflow-hidden" />
               <Button className="w-full h-14 rounded-2xl border-4 border-black font-black brutal-shadow bg-black text-white">UPGRADE NODE</Button>
             </Card>
           </div>
