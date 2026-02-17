@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -6,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { Navbar } from "@/components/layout/Navbar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { 
   ShieldAlert, 
   MapPin, 
@@ -21,7 +21,7 @@ import {
   PhoneCall
 } from "lucide-react";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc, collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { doc, collection, addDoc } from "firebase/firestore";
 import { toast } from "@/hooks/use-toast";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
@@ -43,7 +43,6 @@ export default function CampusPage() {
   useEffect(() => {
     // Initialize audio node with high-priority siren
     if (!audioRef.current) {
-      audioRef.current = new Audio("https://www.soundjay.com/buttons/sounds/beep-01a.mp3"); // Fallback check
       const siren = new Audio("https://actions.google.com/sounds/v1/alarms/emergency_siren.ogg");
       siren.loop = true;
       siren.volume = 1.0;
@@ -120,10 +119,10 @@ export default function CampusPage() {
             });
             errorEmitter.emit('permission-error', permissionError);
             setStatus("idle");
-            audioRef.current?.pause();
+            if (audioRef.current) audioRef.current.pause();
           });
       }, (err) => {
-        toast({ title: "GPS Error", description: "GPS telemetry failed. Broadcasing general distress...", variant: "destructive" });
+        toast({ title: "GPS Error", description: "GPS telemetry failed. Broadcasting general distress...", variant: "destructive" });
         setStatus("sent");
       }, { enableHighAccuracy: true });
     } else {
