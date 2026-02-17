@@ -2,14 +2,25 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Search, ShoppingCart, User as UserIcon, Bell } from "lucide-react";
+import { Search, ShoppingCart, User as UserIcon, Bell, Menu } from "lucide-react";
 import Link from "next/link";
 import { useUser } from "@/firebase";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 export function Header() {
   const { user } = useUser();
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/shopping?search=${encodeURIComponent(searchQuery)}`);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b h-20 flex items-center shadow-sm">
@@ -19,20 +30,27 @@ export function Header() {
         <Link href="/" className="flex items-center gap-3 shrink-0 group">
           <div className="bg-primary text-white w-12 h-12 flex items-center justify-center rounded-2xl shadow-xl text-2xl font-black group-hover:rotate-6 transition-transform duration-300">V</div>
           <div className="hidden lg:flex flex-col">
-            <span className="font-headline font-black text-2xl tracking-tighter leading-none text-slate-900">VYNESTO</span>
-            <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mt-0.5">Scholar Portal 2026</span>
+            <span className="font-headline font-black text-2xl tracking-tighter leading-none text-slate-900 uppercase">VYNESTO</span>
+            <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mt-0.5">2026 Portal</span>
           </div>
         </Link>
 
         {/* Center: Smart Search Bar */}
         <div className="flex-1 max-w-2xl mx-auto hidden md:block">
-          <div className="relative group">
-            <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-primary transition-colors" />
-            <Input 
-              placeholder="Search for courses, housing, or student services..." 
-              className="w-full h-12 pl-14 pr-4 rounded-2xl bg-slate-50 border-slate-200 focus-visible:ring-primary focus-visible:bg-white transition-all font-medium text-slate-900 placeholder:text-slate-400 shadow-inner"
-            />
-          </div>
+          <form onSubmit={handleSearch} className="relative group flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-primary transition-colors" />
+              <Input 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search courses, housing, or services..." 
+                className="w-full h-12 pl-14 pr-4 rounded-2xl bg-slate-50 border-slate-200 focus-visible:ring-primary focus-visible:bg-white transition-all font-medium text-slate-900 shadow-inner"
+              />
+            </div>
+            <Button type="submit" className="h-12 rounded-xl bg-slate-900 hover:bg-primary font-bold px-6">
+              Search
+            </Button>
+          </form>
         </div>
 
         {/* Right: Cart and Scholar Identity */}
@@ -66,15 +84,10 @@ export function Header() {
             </Link>
           ) : (
             <Link href="/auth">
-              <div className="flex items-center gap-3 p-1 pl-4 rounded-2xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-200">
-                <div className="hidden md:block text-right">
-                  <p className="text-xs font-black text-slate-900 uppercase tracking-tight">Sync Access</p>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Sign In</p>
-                </div>
-                <div className="h-11 w-11 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-lg">
-                  <UserIcon className="h-5 w-5" />
-                </div>
-              </div>
+              <Button className="rounded-xl h-12 px-6 font-bold bg-slate-900 flex gap-2">
+                <UserIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">Sign In</span>
+              </Button>
             </Link>
           )}
         </div>
