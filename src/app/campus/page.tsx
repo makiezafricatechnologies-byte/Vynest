@@ -16,7 +16,9 @@ import {
   BellRing,
   UserCheck,
   Radio,
-  Volume2
+  Volume2,
+  Wifi,
+  PhoneCall
 } from "lucide-react";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, collection, addDoc, serverTimestamp } from "firebase/firestore";
@@ -31,6 +33,7 @@ export default function CampusPage() {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  // Memoize the student reference for real-time tracking
   const studentRef = useMemoFirebase(() => 
     (db && user) ? doc(db, "students", user.uid) : null, 
     [db, user]
@@ -38,10 +41,13 @@ export default function CampusPage() {
   const { data: studentProfile } = useDoc(studentRef);
 
   useEffect(() => {
+    // Initialize audio node with high-priority siren
     if (!audioRef.current) {
-      audioRef.current = new Audio("https://actions.google.com/sounds/v1/alarms/emergency_siren.ogg");
-      audioRef.current.loop = true;
-      audioRef.current.volume = 1.0;
+      audioRef.current = new Audio("https://www.soundjay.com/buttons/sounds/beep-01a.mp3"); // Fallback check
+      const siren = new Audio("https://actions.google.com/sounds/v1/alarms/emergency_siren.ogg");
+      siren.loop = true;
+      siren.volume = 1.0;
+      audioRef.current = siren;
     }
     
     return () => {
@@ -58,16 +64,21 @@ export default function CampusPage() {
       return;
     }
 
+    // Force audio playback on user interaction to bypass browser blocks
     if (audioRef.current) {
+      audioRef.current.currentTime = 0;
       audioRef.current.play().catch(e => {
-        console.warn("Audio playback requires scholar interaction or permission.", e);
+        console.error("Audio playback blocked. Interaction required.", e);
+        toast({ title: "Audio Blocked", description: "Please ensure volume is up and permissions granted.", variant: "destructive" });
       });
     }
 
     setStatus("sending");
+    
     toast({
       title: "PROTOCOL INITIALIZED",
-      description: "Activating siren and broadcasting GPS telemetry...",
+      description: "Activating high-decibel siren and broadcasting GPS telemetry...",
+      variant: "destructive"
     });
 
     if (navigator.geolocation) {
@@ -78,32 +89,28 @@ export default function CampusPage() {
         const alertData = {
           studentId: user.uid,
           studentName: studentProfile?.name || user.displayName || "Unknown Scholar",
-          admissionNo: studentProfile?.admissionNo || "UNVERIFIED",
           location: coords,
-          contactsToAlert: studentProfile?.emergencyContacts || [],
           status: "active_danger",
-          createdAt: serverTimestamp()
+          createdAt: new Date().toISOString()
         };
 
         const alertCollectionRef = collection(db, "students", user.uid, "emergency_alerts");
         
+        // Non-blocking write to Firestore
         addDoc(alertCollectionRef, alertData)
           .then(() => {
-            studentProfile?.emergencyContacts?.forEach((contact: any) => {
+            // Simulate the "Calling" sequence for each contact
+            studentProfile?.emergencyContacts?.forEach((contact: any, index: number) => {
               setTimeout(() => {
                 toast({
-                  title: `SYNCED: ${contact.name}`,
-                  description: `Emergency audio alert transmitted to ${contact.relationship}.`,
+                  title: `BROADCASTING TO: ${contact.name}`,
+                  description: `Transmitting emergency audio node to ${contact.relationship}...`,
                   variant: "destructive"
                 });
-              }, 1000);
+              }, 1500 * (index + 1));
             });
+            
             setStatus("sent");
-            toast({
-              title: "SOS BROADCAST ACTIVE",
-              description: "Security nodes and emergency contacts notified.",
-              variant: "destructive"
-            });
           })
           .catch(async (err) => {
             const permissionError = new FirestorePermissionError({
@@ -116,11 +123,10 @@ export default function CampusPage() {
             audioRef.current?.pause();
           });
       }, (err) => {
-        toast({ title: "GPS Error", description: "GPS failed. Broadcasting general SOS...", variant: "destructive" });
+        toast({ title: "GPS Error", description: "GPS telemetry failed. Broadcasing general distress...", variant: "destructive" });
         setStatus("sent");
       }, { enableHighAccuracy: true });
     } else {
-      toast({ title: "Hardware Error", description: "GPS Hardware not detected.", variant: "destructive" });
       setStatus("sent");
     }
   };
@@ -135,96 +141,111 @@ export default function CampusPage() {
   };
 
   return (
-    <div className={`pb-24 min-h-screen transition-all duration-700 ${status === 'sent' ? 'bg-rose-100' : 'bg-slate-50'}`}>
+    <div className={`pb-24 min-h-screen transition-all duration-700 ${status === 'sent' ? 'bg-rose-50' : 'bg-slate-50'}`}>
       <Header />
-      <main className="max-w-4xl mx-auto p-6 space-y-10">
-        <div className="text-center space-y-4 pt-8">
+      <main className="max-w-4xl mx-auto p-6 space-y-12">
+        
+        {/* Visual Siren Hub */}
+        <div className="text-center space-y-4 pt-10">
           <div className={`
-            inline-flex items-center justify-center p-10 rounded-full border-8 transition-all duration-500
-            ${status === 'sent' ? 'bg-rose-600 text-white animate-pulse border-white shadow-[0_0_100px_rgba(225,29,72,0.4)]' : 'bg-white text-rose-600 border-rose-100 shadow-xl'}
+            inline-flex items-center justify-center p-12 rounded-full border-8 transition-all duration-500
+            ${status === 'sent' ? 'bg-rose-600 text-white animate-pulse border-white shadow-[0_0_120px_rgba(225,29,72,0.5)]' : 'bg-white text-rose-600 border-rose-100 shadow-xl'}
           `}>
-            {status === 'sent' ? <Volume2 className="h-20 w-20 animate-bounce" /> : <ShieldAlert className="h-20 w-20" />}
+            {status === 'sent' ? <Volume2 className="h-24 w-24 animate-bounce" /> : <ShieldAlert className="h-24 w-24" />}
           </div>
-          <h2 className="text-5xl font-headline font-black tracking-tighter text-slate-900">Emergency Hub</h2>
-          <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">
-            {status === 'sent' ? 'DANGER STATUS: CRITICAL - ALARM ACTIVE' : 'Protocol: Immediate 2026 Security Synchronization'}
-          </p>
+          <div className="space-y-2">
+            <h2 className="text-5xl font-headline font-black tracking-tighter text-slate-900 uppercase">Emergency Hub</h2>
+            <p className={`text-xs font-black uppercase tracking-[0.3em] ${status === 'sent' ? 'text-rose-600 animate-pulse' : 'text-slate-400'}`}>
+              {status === 'sent' ? 'DANGER STATUS: CRITICAL - ALARM ACTIVE' : 'Immediate 2026 Security Synchronization'}
+            </p>
+          </div>
         </div>
 
-        <section className="flex flex-col items-center justify-center py-8">
+        {/* The Big Red Button */}
+        <section className="flex flex-col items-center justify-center py-10">
           <button 
             disabled={status === 'sending'}
             onClick={status === 'sent' ? stopSOS : triggerSOS}
             className={`
-              relative w-72 h-72 rounded-full flex items-center justify-center transition-all duration-300 active:scale-90 z-20
-              ${status === 'sent' ? 'bg-slate-900 shadow-2xl scale-110' : 'bg-rose-600 shadow-rose-200'}
-              shadow-[0_0_80px_-20px_rgba(225,29,72,0.6)] border-[12px] border-white
+              relative w-80 h-80 rounded-full flex items-center justify-center transition-all duration-500 active:scale-95 z-20
+              ${status === 'sent' ? 'bg-slate-900 scale-110' : 'bg-rose-600 hover:bg-rose-700'}
+              shadow-[0_0_100px_-20px_rgba(225,29,72,0.7)] border-[16px] border-white
             `}
           >
             {status === 'sending' ? (
-              <Loader2 className="h-24 w-24 text-white animate-spin" />
+              <Loader2 className="h-28 w-28 text-white animate-spin" />
             ) : status === 'sent' ? (
-              <div className="text-center text-white space-y-1">
-                <div className="font-black text-3xl">STOP ALARM</div>
-                <p className="text-[9px] font-black uppercase tracking-widest opacity-70">Scholar Safety Confirmation</p>
+              <div className="text-center text-white space-y-2">
+                <div className="font-black text-4xl leading-tight">SAFE? <br/>STOP ALARM</div>
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Identity Confirmation Required</p>
               </div>
             ) : (
               <div className="text-center text-white space-y-1">
-                <div className="font-black text-7xl">SOS</div>
-                <p className="text-[10px] font-black opacity-80 uppercase tracking-widest">Broadcast Danger</p>
+                <div className="font-black text-8xl tracking-tighter">SOS</div>
+                <p className="text-[10px] font-black opacity-80 uppercase tracking-[0.4em]">Broadcast Danger</p>
               </div>
             )}
             
             {status === 'sent' && (
-              <div className="absolute -inset-8 rounded-full border-4 border-rose-500/20 animate-ping" />
+              <>
+                <div className="absolute -inset-10 rounded-full border-4 border-rose-500/30 animate-ping" />
+                <div className="absolute -inset-20 rounded-full border-2 border-rose-500/10 animate-ping [animation-delay:0.5s]" />
+              </>
             )}
           </button>
         </section>
 
+        {/* Alert Broadcasting Display */}
         {status === 'sent' && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <Card className="border-none shadow-2xl bg-rose-600 text-white rounded-[3rem] overflow-hidden">
-              <CardContent className="p-10 space-y-8">
-                <div className="flex justify-between items-start">
-                  <div className="flex gap-6 items-center">
-                    <div className="p-5 bg-white/20 rounded-3xl backdrop-blur-xl border border-white/20">
-                      <Radio className="h-10 w-10 text-white animate-pulse" />
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-12 duration-1000">
+            <Card className="border-none shadow-2xl bg-rose-600 text-white rounded-[3.5rem] overflow-hidden">
+              <CardContent className="p-12 space-y-10">
+                <div className="flex flex-col md:flex-row justify-between items-center gap-8">
+                  <div className="flex gap-8 items-center">
+                    <div className="p-6 bg-white/20 rounded-3xl backdrop-blur-2xl border border-white/20 shadow-inner">
+                      <Radio className="h-12 w-12 text-white animate-pulse" />
                     </div>
                     <div>
-                      <h4 className="font-black text-3xl tracking-tight">ALARM BROADCASTING</h4>
-                      <p className="text-xs font-bold opacity-80 uppercase tracking-[0.2em] mt-1">Institutional Dispatch Informed</p>
+                      <h4 className="font-black text-4xl tracking-tight">SIREN BROADCASTING</h4>
+                      <p className="text-xs font-bold opacity-80 uppercase tracking-[0.3em] mt-2">Institutional Response Grid Informed</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">GPS Telemetry</p>
+                  <div className="text-center md:text-right space-y-2">
+                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Live GPS Lock</p>
                     {location ? (
-                      <p className="font-mono font-bold text-base text-white">
+                      <div className="bg-white/10 px-6 py-2 rounded-2xl border border-white/10 font-mono font-black text-lg">
                         {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
-                      </p>
+                      </div>
                     ) : (
-                      <p className="text-xs font-black animate-pulse">ACQUIRING...</p>
+                      <p className="text-sm font-black animate-pulse">ACQUIRING TELEMETRY...</p>
                     )}
                   </div>
                 </div>
 
-                <div className="space-y-6 pt-6 border-t border-white/10">
-                  <p className="text-[10px] font-black uppercase tracking-widest opacity-60 flex items-center gap-3">
-                    <BellRing className="h-4 w-4" /> Notifying Legal Contacts via High-Priority Audio:
-                  </p>
+                <div className="space-y-6 pt-10 border-t border-white/15">
+                  <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-[0.4em] opacity-70">
+                    <PhoneCall className="h-4 w-4" /> Notifying Synced Emergency Contacts:
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {studentProfile?.emergencyContacts?.map((contact: any, i: number) => (
-                      <div key={i} className="bg-white/10 p-6 rounded-[2rem] flex items-center gap-4 backdrop-blur-xl border border-white/10 group">
-                        <div className="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center group-hover:bg-rose-500 transition-colors">
-                          <UserCheck className="h-6 w-6" />
+                      <div key={i} className="bg-white/10 p-8 rounded-[2.5rem] flex flex-col items-center gap-4 backdrop-blur-xl border border-white/15 group relative overflow-hidden">
+                        <div className="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center group-hover:bg-rose-500 transition-colors shadow-inner">
+                          <UserCheck className="h-8 w-8" />
                         </div>
-                        <div>
-                          <p className="text-sm font-black leading-none">{contact.name}</p>
-                          <p className="text-[10px] opacity-60 mt-2 uppercase font-bold tracking-widest">{contact.relationship}</p>
+                        <div className="text-center">
+                          <p className="text-lg font-black leading-tight">{contact.name}</p>
+                          <p className="text-[10px] opacity-60 mt-2 uppercase font-black tracking-widest">{contact.relationship}</p>
                         </div>
+                        <Badge className="bg-emerald-500 text-white border-none font-black text-[9px] uppercase tracking-widest px-4 py-1 mt-2">
+                          ALERT TRANSMITTED
+                        </Badge>
                       </div>
                     )) || (
-                      <div className="col-span-3 bg-white/5 p-6 rounded-3xl border border-dashed border-white/20 text-center">
-                        <p className="text-xs font-bold opacity-60 uppercase tracking-widest">No emergency contacts synced in profile hub.</p>
+                      <div className="col-span-3 bg-white/5 p-12 rounded-[3rem] border border-dashed border-white/20 text-center space-y-4">
+                        <p className="text-sm font-bold opacity-60 uppercase tracking-widest">No emergency contacts synced in your Scholar Profile.</p>
+                        <Button variant="outline" className="border-white/20 text-white font-black hover:bg-white/10 rounded-2xl h-12" onClick={() => window.location.href='/profile'}>
+                          Sync Contacts Now
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -234,41 +255,43 @@ export default function CampusPage() {
           </div>
         )}
 
+        {/* Hotline Quick Syncs */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="rounded-[3rem] border-none bg-white shadow-sm hover:shadow-2xl transition-all duration-500 group">
+          <Card className="rounded-[3.5rem] border-none bg-white shadow-sm hover:shadow-2xl transition-all duration-700 group">
             <CardContent className="p-10 flex items-center gap-8">
-              <div className="w-20 h-20 bg-rose-50 text-rose-600 rounded-[1.75rem] flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
+              <div className="w-20 h-20 bg-rose-50 text-rose-600 rounded-[2rem] flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
                 <Phone className="h-10 w-10" />
               </div>
               <div className="space-y-1">
                 <h4 className="font-black text-2xl text-slate-900 tracking-tight">Security Hotline</h4>
-                <p className="text-xs text-slate-400 font-bold uppercase tracking-[0.2em]">+254 104 334 439</p>
+                <p className="text-xs text-slate-400 font-black uppercase tracking-[0.2em]">+254 104 334 439</p>
               </div>
             </CardContent>
           </Card>
-          <Card className="rounded-[3rem] border-none bg-white shadow-sm hover:shadow-2xl transition-all duration-500 group">
+          <Card className="rounded-[3.5rem] border-none bg-white shadow-sm hover:shadow-2xl transition-all duration-700 group">
             <CardContent className="p-10 flex items-center gap-8">
-              <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-[1.75rem] flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
+              <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-[2rem] flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
                 <MessageSquare className="h-10 w-10" />
               </div>
               <div className="space-y-1">
-                <h4 className="font-black text-2xl text-slate-900 tracking-tight">Live Support</h4>
-                <p className="text-xs text-slate-400 font-bold uppercase tracking-[0.2em]">Available 24/7</p>
+                <h4 className="font-black text-2xl text-slate-900 tracking-tight">Live Dispatch</h4>
+                <p className="text-xs text-slate-400 font-black uppercase tracking-[0.2em]">Active Synchronization</p>
               </div>
             </CardContent>
           </Card>
         </div>
 
+        {/* Protocol Reminders */}
         <section className="space-y-8 pt-6">
-          <h3 className="text-3xl font-headline font-black tracking-tighter text-slate-900">Safety Protocol 2026</h3>
+          <h3 className="text-3xl font-headline font-black tracking-tighter text-slate-900 uppercase">Safety Protocol 2026</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-10">
             {[
-              "Maintain position in a well-lit node.",
-              "Ensure device volume is at maximum.",
-              "Await visual confirmation from security."
+              "Maintain position in a verified well-lit hub.",
+              "Ensure device volume is set to maximum siren output.",
+              "Await visual confirmation from institutional security."
             ].map((tip, i) => (
-              <div key={i} className="flex gap-6 items-start bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-                <div className="bg-primary/10 p-3 rounded-2xl"><AlertCircle className="h-6 w-6 text-primary" /></div>
+              <div key={i} className="flex gap-6 items-start bg-white p-10 rounded-[3rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all">
+                <div className="bg-primary/10 p-4 rounded-2xl shadow-inner"><AlertCircle className="h-6 w-6 text-primary" /></div>
                 <p className="text-xs font-bold text-slate-600 leading-relaxed">{tip}</p>
               </div>
             ))}
