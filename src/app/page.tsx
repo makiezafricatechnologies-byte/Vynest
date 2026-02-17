@@ -8,7 +8,7 @@ import { Header } from '@/components/layout/Header';
 import { 
   Zap, MapPin, BookOpen, Briefcase, Flame, Star, 
   ChevronRight, Calendar, Phone, Mail, Globe, Sparkles,
-  ShoppingBag, Clock, ShieldCheck, ArrowUpRight
+  ShoppingBag, Clock, ShieldCheck, ArrowUpRight, GraduationCap
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -22,20 +22,55 @@ const PROMOS = [
   { id: 3, title: "Marketplace Drops", desc: "Electronics and Stationery up to 40% off.", image: "https://picsum.photos/seed/shoppromo/1200/600", color: "bg-accent" }
 ];
 
-export default function LandingPage() {
-  const [api, setApi] = useState<CarouselApi>();
-  const [current, setCurrent] = useState(0);
+const COURSES = [
+  { id: 1, title: "Modern Software Architecture", instructor: "Dr. Elena Vance", category: "Tech", img: "https://picsum.photos/seed/c1/400/250" },
+  { id: 2, title: "Financial Literacy for Scholars", instructor: "Mark Mwangi", category: "Finance", img: "https://picsum.photos/seed/c2/400/250" },
+  { id: 3, title: "Visual Branding 101", instructor: "Sarah Art", category: "Design", img: "https://picsum.photos/seed/c3/400/250" },
+  { id: 4, title: "Introduction to AI & Ethics", instructor: "Dr. James Bond", category: "AI", img: "https://picsum.photos/seed/c4/400/250" },
+  { id: 5, title: "Public Speaking Mastery", instructor: "Alice Speak", category: "Soft Skills", img: "https://picsum.photos/seed/c5/400/250" },
+  { id: 6, title: "Data Structures & Algorithms", instructor: "Code Master", category: "Computer Science", img: "https://picsum.photos/seed/c6/400/250" },
+  { id: 7, title: "Creative Writing Workshop", instructor: "Poet J", category: "Arts", img: "https://picsum.photos/seed/c7/400/250" },
+  { id: 8, title: "Entrepreneurship Hub", instructor: "Biz Guru", category: "Business", img: "https://picsum.photos/seed/c8/400/250" },
+  { id: 9, title: "Digital Marketing Strategy", instructor: "Ad Ninja", category: "Marketing", img: "https://picsum.photos/seed/c9/400/250" },
+  { id: 10, title: "Sustainable Engineering", instructor: "Eng. Green", category: "Science", img: "https://picsum.photos/seed/c10/400/250" },
+];
 
+export default function LandingPage() {
+  const [promoApi, setPromoApi] = useState<CarouselApi>();
+  const [courseApi, setCourseApi] = useState<CarouselApi>();
+  const [timeLeft, setTimeLeft] = useState({ d: 1, h: 4, m: 22, s: 15 });
+
+  // Countdown timer logic
   useEffect(() => {
-    if (!api) return;
+    const timer = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev.s > 0) return { ...prev, s: prev.s - 1 };
+        if (prev.m > 0) return { ...prev, m: prev.m - 1, s: 59 };
+        if (prev.h > 0) return { ...prev, h: prev.h - 1, m: 59, s: 59 };
+        if (prev.d > 0) return { ...prev, d: prev.d - 1, h: 23, m: 59, s: 59 };
+        return prev;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Auto-slide logic for promos
+  useEffect(() => {
+    if (!promoApi) return;
     const interval = setInterval(() => {
-      api.scrollNext();
+      promoApi.scrollNext();
     }, 3000);
-    api.on("select", () => {
-      setCurrent(api.selectedScrollSnap());
-    });
     return () => clearInterval(interval);
-  }, [api]);
+  }, [promoApi]);
+
+  // Auto-slide logic for courses
+  useEffect(() => {
+    if (!courseApi) return;
+    const interval = setInterval(() => {
+      courseApi.scrollNext();
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [courseApi]);
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
@@ -46,12 +81,12 @@ export default function LandingPage() {
         <section className="pt-6 px-4 max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             <div className="hidden lg:block bg-white rounded-3xl p-6 shadow-sm border">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Quick Links</h3>
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Quick Navigation</h3>
               <nav className="space-y-1">
                 {[
-                  { name: "Academic Academy", icon: <BookOpen />, href: "/wellness" },
+                  { name: "Vynesto Academy", icon: <GraduationCap />, href: "/wellness" },
                   { name: "Verified Housing", icon: <MapPin />, href: "/housing" },
-                  { name: "Student Gigs", icon: <Briefcase />, href: "/gigs" },
+                  { name: "Scholar Gigs", icon: <Briefcase />, href: "/gigs" },
                   { name: "Marketplace", icon: <ShoppingBag />, href: "/shopping" },
                   { name: "Wellness Center", icon: <Sparkles />, href: "/wellness" }
                 ].map((item) => (
@@ -64,13 +99,13 @@ export default function LandingPage() {
             </div>
 
             <div className="lg:col-span-3">
-              <Carousel setApi={setApi} className="w-full rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white" opts={{ loop: true }}>
+              <Carousel setApi={setPromoApi} className="w-full rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white" opts={{ loop: true }}>
                 <CarouselContent>
                   {PROMOS.map((promo) => (
                     <CarouselItem key={promo.id}>
                       <div className={`relative h-[450px] ${promo.color} flex flex-col justify-center p-12 text-white overflow-hidden group`}>
                         <div className="max-w-md space-y-4 relative z-10 transition-transform duration-500 group-hover:translate-x-2">
-                          <Badge className="bg-white/20 text-white border-none backdrop-blur-md px-4 py-1">2026 OFFICIAL PROMO</Badge>
+                          <Badge className="bg-white/20 text-white border-none backdrop-blur-md px-4 py-1">OFFICIAL 2026 PROMO</Badge>
                           <h1 className="text-5xl font-headline font-black leading-tight">{promo.title}</h1>
                           <p className="text-lg opacity-90 font-medium">{promo.desc}</p>
                           <Button className="h-14 px-10 rounded-full bg-white text-slate-900 hover:bg-slate-100 font-black shadow-xl">CLAIM NOW</Button>
@@ -86,17 +121,46 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Sliding Courses - 10 Courses */}
+        <section className="max-w-7xl mx-auto px-4 space-y-8">
+          <div className="flex justify-between items-end">
+            <div className="space-y-1">
+              <h2 className="text-3xl font-headline font-black">Featured Academy Courses</h2>
+              <p className="text-slate-500 text-sm font-medium">Learn from the best. Earn certificates. Sync your future.</p>
+            </div>
+          </div>
+          <Carousel setApi={setCourseApi} className="w-full" opts={{ loop: true, align: 'start' }}>
+            <CarouselContent className="-ml-4">
+              {COURSES.map((course) => (
+                <CarouselItem key={course.id} className="pl-4 basis-full sm:basis-1/2 lg:basis-1/4">
+                  <div className="bg-white rounded-[2rem] overflow-hidden shadow-md border group cursor-pointer hover:shadow-xl transition-all">
+                    <img src={course.img} alt={course.title} className="w-full aspect-video object-cover group-hover:scale-105 transition-transform" />
+                    <div className="p-5 space-y-2">
+                      <Badge variant="outline" className="text-[10px] uppercase">{course.category}</Badge>
+                      <h4 className="font-bold text-slate-900 leading-tight h-10 line-clamp-2">{course.title}</h4>
+                      <p className="text-xs text-slate-500">By {course.instructor}</p>
+                    </div>
+                  </div>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="hidden md:flex -left-6" />
+            <CarouselNext className="hidden md:flex -right-6" />
+          </Carousel>
+        </section>
+
         {/* Market Flash Deals */}
         <section className="max-w-7xl mx-auto px-4 space-y-8">
           <div className="flex justify-between items-end">
             <div className="space-y-1">
               <h2 className="text-3xl font-headline font-black flex items-center gap-3">
-                <Flame className="text-orange-500 h-8 w-8 animate-bounce" /> Market Flash Deals
+                <Flame className="text-orange-500 h-8 w-8 animate-bounce" /> Flash Deals
               </h2>
-              <p className="text-slate-500 text-sm font-medium">Limited time offers on campus essentials. Ending soon!</p>
+              <p className="text-slate-500 text-sm font-medium">Limited time offers on campus essentials.</p>
             </div>
-            <div className="flex items-center gap-3 bg-orange-100 text-orange-600 px-6 py-3 rounded-full text-sm font-black shadow-sm">
-              <Clock className="h-5 w-5" /> 04:22:15
+            <div className="flex items-center gap-3 bg-slate-900 text-white px-6 py-3 rounded-2xl text-sm font-mono font-black shadow-lg">
+              <Clock className="h-5 w-5 text-accent" /> 
+              <span>{timeLeft.d}d {timeLeft.h}h {timeLeft.m}m {timeLeft.s}s</span>
             </div>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
@@ -117,7 +181,9 @@ export default function LandingPage() {
                     <span className="text-primary font-black text-xl">KSh {prod.price.toLocaleString()}</span>
                     <span className="text-slate-400 text-xs line-through font-bold">KSh {prod.old.toLocaleString()}</span>
                   </div>
-                  <Button className="w-full rounded-2xl h-12 font-black bg-slate-900 text-white hover:bg-primary transition-all shadow-md">ADD TO BASKET</Button>
+                  <Link href="/shopping">
+                    <Button className="w-full rounded-2xl h-12 font-black bg-slate-900 text-white hover:bg-primary transition-all shadow-md">VIEW DEAL</Button>
+                  </Link>
                 </div>
               </div>
             ))}
@@ -129,10 +195,10 @@ export default function LandingPage() {
           <div className="flex justify-between items-end">
             <div className="space-y-1">
               <h2 className="text-3xl font-headline font-black">Verified Student Housing</h2>
-              <p className="text-slate-500 text-sm font-medium">Safe and vetted accommodation within campus ranges. 2026 Certified.</p>
+              <p className="text-slate-500 text-sm font-medium">Safe and vetted accommodation within campus ranges.</p>
             </div>
             <Link href="/housing" className="text-primary font-black flex items-center gap-1 hover:underline group">
-              View All <ChevronRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              Explore All <ChevronRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
@@ -166,26 +232,35 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Events & Gigs Beautiful Slides */}
+        {/* Scholar Gigs Beautiful Slides */}
         <section className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-12">
           <div className="space-y-8">
             <h3 className="text-2xl font-headline font-black flex items-center gap-3">
-              <Zap className="text-primary h-6 w-6" /> Live Student Gigs
+              <Zap className="text-primary h-6 w-6" /> Live Scholar Gigs
             </h3>
             <Carousel className="w-full">
               <CarouselContent>
-                {[1, 2, 3].map((i) => (
+                {[
+                  { title: "Transcription Support", company: "UoN Digital Hub", type: "Attachment", amount: "12,000", desc: "Support transcription for 2026 lecture cycles." },
+                  { title: "Social Media Intern", company: "Market Sync", type: "Internship", amount: "15,000", desc: "Manage synchronization of social accounts." },
+                  { title: "Technical Tutor", company: "Vynesto Academy", type: "GIG", amount: "5,000", desc: "Tutor students on algorithm synchronization." }
+                ].map((gig, i) => (
                   <CarouselItem key={i}>
-                    <div className="bg-white rounded-[3rem] p-10 h-72 border-2 border-slate-50 shadow-xl flex flex-col justify-between group hover:border-primary transition-colors relative overflow-hidden">
+                    <div className="bg-white rounded-[3rem] p-10 h-80 border-2 border-slate-50 shadow-xl flex flex-col justify-between group hover:border-primary transition-colors relative overflow-hidden">
                       <div className="flex justify-between items-start relative z-10">
-                        <div className="bg-primary/10 p-4 rounded-2xl text-primary"><Briefcase className="h-8 w-8" /></div>
-                        <Badge className="bg-slate-900 text-white font-black px-4 py-1.5 rounded-xl">KSh {2000 + i*500}</Badge>
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-black text-primary uppercase tracking-widest">{gig.company}</p>
+                          <Badge className="bg-primary/10 text-primary border-none px-3">{gig.type}</Badge>
+                        </div>
+                        <Badge className="bg-slate-900 text-white font-black px-4 py-1.5 rounded-xl">KSh {gig.amount}</Badge>
                       </div>
                       <div className="space-y-2 relative z-10">
-                        <h4 className="text-xl font-black text-slate-900 leading-tight">Academic Transcription Support Hub</h4>
-                        <p className="text-slate-500 text-sm font-medium">Help synthesize lecture notes for the current 2026 semester cycle.</p>
+                        <h4 className="text-xl font-black text-slate-900 leading-tight">{gig.title}</h4>
+                        <p className="text-slate-500 text-sm font-medium">{gig.desc}</p>
                       </div>
-                      <Button variant="link" className="p-0 h-auto text-primary font-black w-fit relative z-10 text-base hover:no-underline hover:translate-x-1 transition-transform">APPLY FOR SYNC <ArrowUpRight className="ml-2 h-5 w-5" /></Button>
+                      <Link href="/gigs" className="relative z-10">
+                        <Button variant="outline" className="rounded-xl font-bold hover:bg-primary hover:text-white transition-all">APPLY FOR SYNC</Button>
+                      </Link>
                       <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -translate-y-16 translate-x-16" />
                     </div>
                   </CarouselItem>
@@ -202,7 +277,7 @@ export default function LandingPage() {
               <CarouselContent>
                 {[1, 2, 3].map((i) => (
                   <CarouselItem key={i}>
-                    <div className="relative h-72 rounded-[3rem] overflow-hidden shadow-2xl group border-4 border-white">
+                    <div className="relative h-80 rounded-[3rem] overflow-hidden shadow-2xl group border-4 border-white">
                       <img src={`https://picsum.photos/seed/event2026_${i}/800/600`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" alt="event" />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/95 via-slate-900/40 to-transparent p-10 flex flex-col justify-end text-white">
                         <Badge className="w-fit bg-accent text-slate-900 font-black px-4 py-1.5 mb-3">CAMPUS SUMMIT</Badge>
@@ -238,26 +313,20 @@ export default function LandingPage() {
                 </div>
               </div>
               <blockquote className="text-3xl text-slate-100 font-bold leading-tight tracking-tight italic">
-                "Vynesto is the bridge between your academic struggle and professional triumph. We track every aspect of your progress to ensure you thrive in the 2026 cycle."
+                "Vynesto is the bridge between your academic struggle and professional triumph. We track every aspect of your progress to ensure you thrive in 2026."
               </blockquote>
             </div>
 
             <div className="lg:col-span-4 space-y-10">
               <h5 className="text-white font-black uppercase tracking-[0.3em] text-[10px] opacity-60">Scholar Intelligence</h5>
-              <Accordion type="single" collapsible className="w-full border-slate-800">
-                <AccordionItem value="item-1" className="border-slate-800">
-                  <AccordionTrigger className="text-base font-black hover:text-primary transition-colors py-6">How do I redeem my merit points?</AccordionTrigger>
-                  <AccordionContent className="text-sm text-slate-400 font-medium leading-relaxed pb-6">
-                    Points can be redeemed at a ratio of 10 Points = KSh 1. Use them during checkout for rent payments or campus marketplace shopping to synchronize your savings.
-                  </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-2" className="border-slate-800">
-                  <AccordionTrigger className="text-base font-black hover:text-primary transition-colors py-6">Is my emergency SOS protocol secure?</AccordionTrigger>
-                  <AccordionContent className="text-sm text-slate-400 font-medium leading-relaxed pb-6">
-                    Yes. Your location is only broadcast to security hubs and your registered emergency inclusive contacts when you intentionally trigger the SOS alert signal.
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
+              <div className="flex flex-col gap-6">
+                <Link href="/faqs" className="text-xl font-black hover:text-primary transition-colors flex items-center justify-between group">
+                  Common Questions <ArrowUpRight className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+                </Link>
+                <Link href="https://about.vynesto.com" target="_blank" className="text-xl font-black hover:text-primary transition-colors flex items-center justify-between group">
+                  Support Vynesto <ArrowUpRight className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+                </Link>
+              </div>
             </div>
 
             <div className="lg:col-span-3 space-y-10">
@@ -275,10 +344,6 @@ export default function LandingPage() {
                   <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center group-hover:bg-primary transition-colors"><Mail className="h-5 w-5" /></div>
                   info@vynesto.com
                 </a>
-                <Link href="https://about.vynesto.com" target="_blank" className="flex items-center gap-4 hover:text-primary transition-all group">
-                  <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center group-hover:bg-primary transition-colors"><Globe className="h-5 w-5" /></div>
-                  about.vynesto.com
-                </Link>
               </div>
             </div>
           </div>
