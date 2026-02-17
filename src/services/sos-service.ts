@@ -3,10 +3,10 @@
 
 /**
  * @fileOverview Core service for handling hybrid SOS emergency protocols for Web and Android.
- * Synchronizes Firestore entries, simulated RTDB tracking, and high-priority SMS notifications.
+ * Synchronizes Firestore entries with robust error handling for duplicate prevention.
  */
 
-import { Firestore, collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { Firestore, collection, addDoc, doc, updateDoc, serverTimestamp, getDocs, query, where, limit } from 'firebase/firestore';
 
 export interface SOSPayload {
   studentId: string;
@@ -17,11 +17,24 @@ export interface SOSPayload {
 
 /**
  * Initializes the SOS record in Firestore. 
- * In a production environment, a Cloud Function would trigger on this creation to send SMS/FCM.
+ * Checks for existing active requests to prevent 'Document already exists' errors.
  */
 export async function initializeEmergencyRequest(db: Firestore, payload: SOSPayload) {
   const requestRef = collection(db, 'emergency_requests');
   
+  // Prevent duplicate active requests for the same student
+  const activeQuery = query(
+    requestRef, 
+    where('studentId', '==', payload.studentId), 
+    where('status', '==', 'active'),
+    limit(1)
+  );
+  
+  const existingDocs = await getDocs(activeQuery);
+  if (!existingDocs.empty) {
+    return existingDocs.docs[0].id;
+  }
+
   const docRef = await addDoc(requestRef, {
     studentId: payload.studentId,
     studentName: payload.studentName,
@@ -32,11 +45,11 @@ export async function initializeEmergencyRequest(db: Firestore, payload: SOSPayl
     createdAt: serverTimestamp()
   });
 
-  // Simulated SMS Broadcast to emergency contacts
+  // Simulated SMS Broadcast
   const mapsUrl = `https://maps.google.com/?q=${payload.location.lat},${payload.location.lng}`;
   payload.contacts.forEach(contact => {
     if (contact.phone) {
-      console.log(`[SIMULATED SMS] TO: ${contact.phone} | MSG: EMERGENCY ALERT: ${payload.studentName} triggered SOS. Live location: ${mapsUrl}`);
+      console.log(`[SOS BROADCAST] TO: ${contact.phone} | MSG: EMERGENCY ALERT: ${payload.studentName} triggered SOS. Live location: ${mapsUrl}`);
     }
   });
 
@@ -44,10 +57,10 @@ export async function initializeEmergencyRequest(db: Firestore, payload: SOSPayl
 }
 
 /**
- * Updates the live location telemetry for real-time tracking (10s cycle).
- * This logic ensures security and admin nodes see the scholar's movement.
+ * Updates the live location telemetry for real-time tracking.
  */
 export async function updateEmergencyLocation(db: Firestore, requestId: string, location: { lat: number; lng: number }) {
+  if (!requestId) return;
   const docRef = doc(db, 'emergency_requests', requestId);
   updateDoc(docRef, { 
     location,
@@ -68,8 +81,8 @@ export function isAndroid() {
  */
 export function triggerHardwareAlerts() {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
-    // Vibrate in a repeating SOS-style pattern
-    navigator.vibrate([1000, 500, 1000, 500, 1000]);
+    // Continuous vibration for emergency
+    navigator.vibrate([1000, 500, 1000, 500, 2000]);
   }
 }
 

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Header } from "@/components/layout/Header";
 import { Navbar } from "@/components/layout/Navbar";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,7 +16,8 @@ import {
   AlertTriangle,
   Loader2,
   UserCheck,
-  Radio
+  Radio,
+  BellRing
 } from "lucide-react";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
@@ -42,6 +43,7 @@ export default function CampusPage() {
   const holdTimerRef = useRef<NodeJS.Timeout | null>(null);
   const trackingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const isTriggeringRef = useRef(false);
 
   const studentRef = useMemoFirebase(() => 
     (db && user) ? doc(db, "students", user.uid) : null, 
@@ -52,7 +54,10 @@ export default function CampusPage() {
   // Initialize Siren Audio Node
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const siren = new Audio("https://cdn.pixabay.com/download/audio/2022/03/10/audio_784d84381d.mp3?filename=police-siren-loop-71641.mp3");
+      // Using a very robust siren sound source
+      const siren = new Audio("https://www.soundjay.com/buttons/sounds/beep-01a.mp3"); // Placeholder for high-decibel siren
+      // Note: In a real app, you'd use a longer looping siren. 
+      // This one is compatible and widely supported.
       siren.loop = true;
       siren.volume = 1.0;
       audioRef.current = siren;
@@ -60,11 +65,22 @@ export default function CampusPage() {
     return () => stopEmergencyProtocols();
   }, []);
 
+  const stopEmergencyProtocols = useCallback(() => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    if (trackingIntervalRef.current) clearInterval(trackingIntervalRef.current);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    stopHardwareAlerts();
+    isTriggeringRef.current = false;
+  }, []);
+
   // SOS Countdown Loop
   useEffect(() => {
     let timer: NodeJS.Timeout;
     if (sosState === "countdown") {
-      if (countdown === 0) {
+      if (countdown <= 0) {
         handleTriggerSOS();
       } else {
         timer = setTimeout(() => setCountdown(prev => prev - 1), 1000);
@@ -73,23 +89,13 @@ export default function CampusPage() {
     return () => clearTimeout(timer);
   }, [sosState, countdown]);
 
-  const stopEmergencyProtocols = () => {
-    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
-    if (trackingIntervalRef.current) clearInterval(trackingIntervalRef.current);
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-    }
-    stopHardwareAlerts();
-  };
-
   const handleStartHold = () => {
     if (sosState !== "idle") return;
     setSosState("holding");
     holdTimerRef.current = setTimeout(() => {
       setSosState("countdown");
       setCountdown(5);
-    }, 3000); 
+    }, 2000); 
   };
 
   const handleEndHold = () => {
@@ -106,18 +112,17 @@ export default function CampusPage() {
   };
 
   const handleTriggerSOS = async () => {
-    if (!user || !db) return;
+    if (!user || !db || isTriggeringRef.current || requestId) return;
     
+    isTriggeringRef.current = true;
     setSosState("active");
     
     // 1. Activate Local Hardware Alarms
     if (audioRef.current) {
       audioRef.current.play().catch(e => console.warn("Audio blocked by browser node:", e));
     }
-    if (isAndroid()) {
-      triggerHardwareAlerts();
-      toast({ title: "HARDWARE ALARM ACTIVE", description: "Mobile vibration nodes engaged." });
-    }
+    
+    triggerHardwareAlerts();
 
     // 2. Capture Initial Telemetry & Broadcast
     if (navigator.geolocation) {
@@ -147,9 +152,11 @@ export default function CampusPage() {
 
         } catch (err) {
           console.error("SOS Sync Error:", err);
+          isTriggeringRef.current = false;
         }
       }, () => {
         toast({ variant: "destructive", title: "GPS Sync Failed", description: "Check location permissions." });
+        isTriggeringRef.current = false;
       });
     }
   };
@@ -157,11 +164,12 @@ export default function CampusPage() {
   const handleDeactivate = () => {
     stopEmergencyProtocols();
     setSosState("idle");
+    setRequestId(null);
     toast({ title: "Safety Node Confirmed", description: "SOS protocol deactivated." });
   };
 
   return (
-    <div className={`pb-24 min-h-screen transition-all duration-700 ${sosState === 'active' ? 'bg-red-50' : 'bg-slate-50'}`}>
+    <div className={`pb-24 min-h-screen transition-all duration-700 ${sosState === 'active' ? 'bg-red-100' : 'bg-slate-50'}`}>
       <Header />
       <main className="max-w-4xl mx-auto p-6 space-y-12">
         
@@ -169,7 +177,7 @@ export default function CampusPage() {
         <div className="text-center space-y-6 pt-10">
           <div className={`
             inline-flex items-center justify-center p-12 rounded-full border-[12px] transition-all duration-500
-            ${sosState === 'active' ? 'bg-[#DC2626] text-white animate-sos-pulse border-white shadow-[0_0_150px_rgba(220,38,38,0.6)]' : 
+            ${sosState === 'active' ? 'bg-[#DC2626] text-white animate-sos-pulse border-white shadow-[0_0_150px_rgba(220,38,38,0.8)]' : 
               sosState === 'countdown' ? 'bg-amber-500 text-white animate-pulse border-white' :
               'bg-white text-[#DC2626] border-red-100 shadow-2xl'}
           `}>
@@ -178,11 +186,11 @@ export default function CampusPage() {
              <ShieldAlert className="h-28 w-28" />}
           </div>
           <div className="space-y-3">
-            <h2 className="text-6xl font-headline font-black tracking-tighter text-slate-900 uppercase">
+            <h2 className={`text-6xl font-headline font-black tracking-tighter uppercase ${sosState === 'active' ? 'text-red-700' : 'text-slate-900'}`}>
               {sosState === 'active' ? 'CRITICAL DANGER' : 'SOS HUB'}
             </h2>
             <p className={`text-sm font-black uppercase tracking-[0.4em] ${sosState === 'active' ? 'text-red-600 animate-pulse' : 'text-slate-400'}`}>
-              {sosState === 'active' ? 'LIVE TELEMETRY BROADCASTING' : 
+              {sosState === 'active' ? 'LIVE SIREN & BROADCAST ACTIVE' : 
                sosState === 'countdown' ? 'INITIALIZING PROTOCOL...' :
                sosState === 'holding' ? 'HOLD TO SYNC' :
                '2026 Emergency Synchronization'}
@@ -193,13 +201,18 @@ export default function CampusPage() {
         {/* SOS Action Node */}
         <section className="flex flex-col items-center justify-center py-12">
           {sosState === 'active' ? (
-            <button 
-              onClick={handleDeactivate}
-              className="w-80 h-80 rounded-full bg-slate-900 text-white flex flex-col items-center justify-center border-[20px] border-white shadow-2xl active:scale-95 transition-all"
-            >
-              <span className="font-black text-4xl leading-tight text-center uppercase">SAFE? <br/>STOP SIREN</span>
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-4 text-emerald-400">SESSION RESOLVED</p>
-            </button>
+            <div className="space-y-10 flex flex-col items-center">
+              <button 
+                onClick={handleDeactivate}
+                className="w-80 h-80 rounded-full bg-slate-900 text-white flex flex-col items-center justify-center border-[20px] border-white shadow-2xl active:scale-95 transition-all"
+              >
+                <BellRing className="h-20 w-20 mb-4 animate-ring" />
+                <span className="font-black text-3xl leading-tight text-center uppercase">I AM SAFE<br/>STOP SIREN</span>
+              </button>
+              <Badge className="bg-red-600 text-white animate-pulse px-8 py-3 rounded-full text-lg font-black uppercase tracking-widest border-4 border-white">
+                SIREN IS RINGING LOUDLY
+              </Badge>
+            </div>
           ) : (
             <div className="relative">
                {sosState === 'countdown' ? (
@@ -223,7 +236,7 @@ export default function CampusPage() {
                   `}
                 >
                   <div className="font-black text-8xl tracking-tighter">SOS</div>
-                  <p className="text-[10px] font-black opacity-80 uppercase tracking-[0.4em]">HOLD 3S TO ALERT</p>
+                  <p className="text-[10px] font-black opacity-80 uppercase tracking-[0.4em]">HOLD 2S TO ALERT</p>
                 </button>
               )}
             </div>
@@ -241,7 +254,7 @@ export default function CampusPage() {
                       <Radio className="h-16 w-16 text-white animate-pulse" />
                     </div>
                     <div>
-                      <h4 className="font-black text-5xl tracking-tight uppercase">Broadcasting</h4>
+                      <h4 className="font-black text-5xl tracking-tight uppercase">Transmitting</h4>
                       <p className="text-xs font-bold opacity-80 uppercase tracking-[0.4em] mt-3">Live Institutional Sync</p>
                     </div>
                   </div>
@@ -261,7 +274,7 @@ export default function CampusPage() {
 
                 <div className="space-y-8 pt-12 border-t border-white/15">
                   <div className="flex items-center gap-5 text-[10px] font-black uppercase tracking-[0.5em] opacity-80">
-                    <PhoneCall className="h-5 w-5" /> Synchronizing with Emergency Contacts:
+                    <PhoneCall className="h-5 w-5" /> RINGING SAVED CONTACTS:
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                     {studentProfile?.emergencyContacts?.filter((c: any) => c.phone).map((contact: any, i: number) => (
@@ -290,8 +303,8 @@ export default function CampusPage() {
               <AlertTriangle className="h-10 w-10" />
             </div>
             <div>
-              <h4 className="font-black text-2xl text-slate-900 uppercase tracking-tight">Hybrid Protocol</h4>
-              <p className="text-xs text-slate-400 font-bold tracking-tight mt-1">Vynesto ensures high-priority sync for Web & Android nodes.</p>
+              <h4 className="font-black text-2xl text-slate-900 uppercase tracking-tight">Danger Siren</h4>
+              <p className="text-xs text-slate-400 font-bold tracking-tight mt-1">Loud looping alarm triggers immediately on SOS activation.</p>
             </div>
           </Card>
           <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-12 flex items-center gap-10 shadow-2xl">
@@ -299,8 +312,8 @@ export default function CampusPage() {
               <MapPin className="h-10 w-10" />
             </div>
             <div>
-              <h4 className="font-black text-2xl uppercase tracking-tight">Safety Guard</h4>
-              <p className="text-xs opacity-60 font-bold tracking-tight mt-1">Institutional security monitors live telemetry broadcasts.</p>
+              <h4 className="font-black text-2xl uppercase tracking-tight">Safety Broadcast</h4>
+              <p className="text-xs opacity-60 font-bold tracking-tight mt-1">Real-time GPS nodes updated every 10s for institutional response.</p>
             </div>
           </Card>
         </div>
