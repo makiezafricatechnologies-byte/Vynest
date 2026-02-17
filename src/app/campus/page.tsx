@@ -21,6 +21,8 @@ import {
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { toast } from "@/hooks/use-toast";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 export default function CampusPage() {
   const { user } = useUser();
@@ -29,7 +31,6 @@ export default function CampusPage() {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Fetch student profile for emergency contacts
   const studentRef = useMemoFirebase(() => 
     (db && user) ? doc(db, "students", user.uid) : null, 
     [db, user]
@@ -37,7 +38,6 @@ export default function CampusPage() {
   const { data: studentProfile } = useDoc(studentRef);
 
   useEffect(() => {
-    // Pre-initialize audio to ensure it's ready for immediate play
     if (!audioRef.current) {
       audioRef.current = new Audio("https://actions.google.com/sounds/v1/alarms/emergency_siren.ogg");
       audioRef.current.loop = true;
@@ -58,7 +58,6 @@ export default function CampusPage() {
       return;
     }
 
-    // 1. Play audio IMMEDIATELY on click to avoid browser restrictions
     if (audioRef.current) {
       audioRef.current.play().catch(e => {
         console.warn("Audio playback requires scholar interaction or permission.", e);
@@ -71,50 +70,54 @@ export default function CampusPage() {
       description: "Activating siren and broadcasting GPS telemetry...",
     });
 
-    // 2. Attempt high-accuracy GPS sync
     if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(async (pos) => {
+      navigator.geolocation.getCurrentPosition((pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setLocation(coords);
 
-        try {
-          // Sync to Firestore for Security Dispatch
-          await addDoc(collection(db, "emergency_alerts"), {
-            studentId: user.uid,
-            studentName: studentProfile?.name || user.displayName || "Unknown Scholar",
-            admissionNo: studentProfile?.admissionNo || "UNVERIFIED",
-            location: coords,
-            contactsToAlert: studentProfile?.emergencyContacts || [],
-            status: "active_danger",
-            createdAt: serverTimestamp()
-          });
+        const alertData = {
+          studentId: user.uid,
+          studentName: studentProfile?.name || user.displayName || "Unknown Scholar",
+          admissionNo: studentProfile?.admissionNo || "UNVERIFIED",
+          location: coords,
+          contactsToAlert: studentProfile?.emergencyContacts || [],
+          status: "active_danger",
+          createdAt: serverTimestamp()
+        };
 
-          // Simulate "Ringing" contacts
-          studentProfile?.emergencyContacts?.forEach((contact: any) => {
-            setTimeout(() => {
-              toast({
-                title: `SYNCED: ${contact.name}`,
-                description: `Emergency audio alert transmitted to ${contact.relationship}.`,
-                variant: "destructive"
-              });
-            }, 1000);
+        const alertCollectionRef = collection(db, "students", user.uid, "emergency_alerts");
+        
+        addDoc(alertCollectionRef, alertData)
+          .then(() => {
+            studentProfile?.emergencyContacts?.forEach((contact: any) => {
+              setTimeout(() => {
+                toast({
+                  title: `SYNCED: ${contact.name}`,
+                  description: `Emergency audio alert transmitted to ${contact.relationship}.`,
+                  variant: "destructive"
+                });
+              }, 1000);
+            });
+            setStatus("sent");
+            toast({
+              title: "SOS BROADCAST ACTIVE",
+              description: "Security nodes and emergency contacts notified.",
+              variant: "destructive"
+            });
+          })
+          .catch(async (err) => {
+            const permissionError = new FirestorePermissionError({
+              path: `students/${user.uid}/emergency_alerts`,
+              operation: 'create',
+              requestResourceData: alertData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            setStatus("idle");
+            audioRef.current?.pause();
           });
-
-          setStatus("sent");
-          toast({
-            title: "SOS BROADCAST ACTIVE",
-            description: "Security nodes and emergency contacts notified.",
-            variant: "destructive"
-          });
-        } catch (err) {
-          console.error(err);
-          setStatus("idle");
-          audioRef.current?.pause();
-        }
       }, (err) => {
-        console.error(err);
         toast({ title: "GPS Error", description: "GPS failed. Broadcasting general SOS...", variant: "destructive" });
-        setStatus("sent"); // Proceed even without GPS for safety
+        setStatus("sent");
       }, { enableHighAccuracy: true });
     } else {
       toast({ title: "Hardware Error", description: "GPS Hardware not detected.", variant: "destructive" });
@@ -135,8 +138,6 @@ export default function CampusPage() {
     <div className={`pb-24 min-h-screen transition-all duration-700 ${status === 'sent' ? 'bg-rose-100' : 'bg-slate-50'}`}>
       <Header />
       <main className="max-w-4xl mx-auto p-6 space-y-10">
-        
-        {/* Protocol Header */}
         <div className="text-center space-y-4 pt-8">
           <div className={`
             inline-flex items-center justify-center p-10 rounded-full border-8 transition-all duration-500
@@ -150,7 +151,6 @@ export default function CampusPage() {
           </p>
         </div>
 
-        {/* SOS Trigger Node */}
         <section className="flex flex-col items-center justify-center py-8">
           <button 
             disabled={status === 'sending'}
@@ -181,7 +181,6 @@ export default function CampusPage() {
           </button>
         </section>
 
-        {/* Live Broadcast Status */}
         {status === 'sent' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
             <Card className="border-none shadow-2xl bg-rose-600 text-white rounded-[3rem] overflow-hidden">
@@ -208,7 +207,6 @@ export default function CampusPage() {
                   </div>
                 </div>
 
-                {/* Alerted Contacts */}
                 <div className="space-y-6 pt-6 border-t border-white/10">
                   <p className="text-[10px] font-black uppercase tracking-widest opacity-60 flex items-center gap-3">
                     <BellRing className="h-4 w-4" /> Notifying Legal Contacts via High-Priority Audio:
@@ -236,7 +234,6 @@ export default function CampusPage() {
           </div>
         )}
 
-        {/* Quick Contact Nodes */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <Card className="rounded-[3rem] border-none bg-white shadow-sm hover:shadow-2xl transition-all duration-500 group">
             <CardContent className="p-10 flex items-center gap-8">
@@ -262,7 +259,6 @@ export default function CampusPage() {
           </Card>
         </div>
 
-        {/* Safety Protocol */}
         <section className="space-y-8 pt-6">
           <h3 className="text-3xl font-headline font-black tracking-tighter text-slate-900">Safety Protocol 2026</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-10">

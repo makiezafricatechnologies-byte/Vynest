@@ -40,6 +40,23 @@
         "avatarUrl": { "type": "string" }
       }
     },
+    "EmergencyAlert": {
+      "title": "EmergencyAlert",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" }
+      }
+    },
     "SocialPost": {
       "title": "SocialPost",
       "type": "object",
@@ -67,11 +84,12 @@
     }
   },
   "auth": {
-    "providers": ["password", "phone"]
+    "providers": ["password", "phone", "google.com"]
   },
   "firestore": {
     "structure": [
       { "path": "/students/{studentId}", "definition": { "entityName": "Student", "description": "Student profile with institution mapping." } },
+      { "path": "/students/{studentId}/emergency_alerts/{alertId}", "definition": { "entityName": "EmergencyAlert", "description": "SOS alerts for a specific student." } },
       { "path": "/posts/{postId}", "definition": { "entityName": "SocialPost", "description": "Campus Life Instagram-style posts." } },
       { "path": "/courses/{courseId}", "definition": { "entityName": "Course", "description": "Academy course definitions." } },
       { "path": "/receipts/{receiptId}", "definition": { "entityName": "Receipt", "description": "Smart receipts for all transactions." } }
