@@ -1,0 +1,214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * Vynesto Student Portal - Security Ruleset
+     * 
+     * Core Philosophy:
+     * This ruleset implements a robust identity-based security model for the Vynesto student portal.
+     * It distinguishes between three primary user roles: Students, Landlords, and Vendors. 
+     * Authorization is handled via a combination of path-based ownership for profile data and 
+     * data-based ownership for shared resources like properties, products, and bookings.
+     * 
+     * Data Structure:
+     * - /students, /landlords, /vendors: Role-specific user profile collections.
+     * - /properties, /products: Public catalogs managed by landlords and vendors respectively.
+     * - /bookings, /orders: Shared transactional records between students and providers.
+     * - /reviews, /badges: Community and achievement data.
+     * - User Subcollections: Points transactions and emergency alerts are nested under specific students.
+     * 
+     * Key Security Decisions:
+     * 1. Authorization Independence: We use denormalized IDs (like 'landlordId' on Property) 
+     *    to allow security rules to verify access without performing cross-document get() lookups.
+     * 2. QAPs (Queries as Protections): Rules are designed to allow efficient listing of 
+     *    public data while strictly isolating private transactions to the involved parties.
+     * 3. Identity Source of Truth: All authorization logic is tied directly to the 
+     *    verified Firebase Auth UID (request.auth.uid).
+     */
+
+    // --- HELPER FUNCTIONS ---
+
+    /** Checks if the user is authenticated. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** Checks if the authenticated user's UID matches a provided ID (Path-based ownership). */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** Checks if the authenticated user's UID matches a field in the document data. */
+    function isDataOwner(userIdField) {
+      return isSignedIn() && request.auth.uid == userIdField;
+    }
+
+    /** Verifies ownership and existence for destructive operations (update/delete). */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /** Verifies data-based ownership and existence for updates/deletes. */
+    function isExistingDataOwner(userIdField) {
+      return resource != null && isDataOwner(userIdField);
+    }
+
+    /** Enforces that a specific field remains immutable during an update. */
+    function isImmutable(field) {
+      return request.resource.data[field] == resource.data[field];
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for student profile management.
+     * @path /students/{studentId}
+     * @allow (get, list, create, update) if the authenticated user's UID matches {studentId}.
+     * @deny (create) if the UID in the path does not match the UID in the request.resource.data.id.
+     * @principle Restricts access to a user's own data tree and ensures ID consistency.
+     */
+    match /students/{studentId} {
+      allow get, list: if isOwner(studentId);
+      allow create: if isOwner(studentId) && request.resource.data.id == studentId;
+      allow update: if isExistingOwner(studentId) && isImmutable('id');
+      allow delete: if false; // Profiles are typically not deleted by users for audit purposes.
+
+      /**
+       * @description Records of points earned or spent by a student.
+       * @path /students/{studentId}/points_transactions/{transactionId}
+       * @allow (get, list) by the student owner.
+       * @deny (write) Restricted to system-level operations (e.g., Cloud Functions).
+       * @principle Students can view their financial history but cannot manually modify balances.
+       */
+      match /points_transactions/{transactionId} {
+        allow get, list: if isOwner(studentId);
+        allow create, update, delete: if false; 
+      }
+
+      /**
+       * @description Historical records of SOS alerts triggered by the student.
+       * @path /students/{studentId}/emergency_alerts/{alertId}
+       * @allow (get, list, create) by the student owner.
+       * @deny (update, delete) Emergency records must be immutable for audit/safety.
+       * @principle Permits self-reporting and viewing history while preventing tampering.
+       */
+      match /emergency_alerts/{alertId} {
+        allow get, list: if isOwner(studentId);
+        allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
+        allow update, delete: if false;
+      }
+    }
+
+    /**
+     * @description Rules for landlord profile management.
+     * @path /landlords/{landlordId}
+     * @allow (get, list, create, update) if the UID matches.
+     * @deny (update) if attempting to change verification status manually.
+     * @principle Ensures landlords manage their own profiles while locking sensitive status fields.
+     */
+    match /landlords/{landlordId} {
+      allow get, list: if isOwner(landlordId);
+      allow create: if isOwner(landlordId) && request.resource.data.id == landlordId;
+      allow update: if isExistingOwner(landlordId) && isImmutable('verifiedStatus');
+      allow delete: if false;
+    }
+
+    /**
+     * @description Rules for vendor profile management.
+     * @path /vendors/{vendorId}
+     * @allow (get, list, create, update) if the UID matches.
+     * @principle Standard ownership model for vendor entities.
+     */
+    match /vendors/{vendorId} {
+      allow get, list: if isOwner(vendorId);
+      allow create: if isOwner(vendorId) && request.resource.data.id == vendorId;
+      allow update: if isExistingOwner(vendorId) && isImmutable('id');
+      allow delete: if false;
+    }
+
+    /**
+     * @description Housing property listings. Publicly viewable, landlord managed.
+     * @path /properties/{propertyId}
+     * @allow (get, list) by any signed-in user.
+     * @allow (create, update, delete) by the landlord specified in 'landlordId'.
+     * @principle Public consumption with authenticated write access based on denormalized ownership.
+     */
+    match /properties/{propertyId} {
+      allow get, list: if isSignedIn();
+      allow create: if isDataOwner(request.resource.data.landlordId);
+      allow update: if isExistingDataOwner(resource.data.landlordId) && isImmutable('landlordId');
+      allow delete: if isExistingDataOwner(resource.data.landlordId);
+    }
+
+    /**
+     * @description Product listings for the shopping module.
+     * @path /products/{productId}
+     * @allow (get, list) by any signed-in user.
+     * @allow (create, update, delete) by the vendor specified in 'vendorId'.
+     * @principle Public consumption with owner-only writes.
+     */
+    match /products/{productId} {
+      allow get, list: if isSignedIn();
+      allow create: if isDataOwner(request.resource.data.vendorId);
+      allow update: if isExistingDataOwner(resource.data.vendorId) && isImmutable('vendorId');
+      allow delete: if isExistingDataOwner(resource.data.vendorId);
+    }
+
+    /**
+     * @description Property booking records.
+     * @path /bookings/{bookingId}
+     * @allow (get, list) if the user is the student who booked OR the landlord of the property.
+     * @allow (create) by the student making the booking.
+     * @allow (update) by either party (e.g., student cancelling, landlord confirming status).
+     * @principle Shared access model for collaborative transactional data.
+     */
+    match /bookings/{bookingId} {
+      allow get, list: if isDataOwner(resource.data.studentId) || isDataOwner(resource.data.landlordId);
+      allow create: if isDataOwner(request.resource.data.studentId);
+      allow update: if (isDataOwner(resource.data.studentId) || isDataOwner(resource.data.landlordId)) && isImmutable('studentId');
+      allow delete: if false; // Transactions should not be deleted.
+    }
+
+    /**
+     * @description Product purchase orders.
+     * @path /orders/{orderId}
+     * @allow (get, list) if the user is the student OR the vendor.
+     * @allow (create) by the student.
+     * @allow (update) by either party involved.
+     * @principle Shared access model for commerce transactions.
+     */
+    match /orders/{orderId} {
+      allow get, list: if isDataOwner(resource.data.studentId) || isDataOwner(resource.data.vendorId);
+      allow create: if isDataOwner(request.resource.data.studentId);
+      allow update: if (isDataOwner(resource.data.studentId) || isDataOwner(resource.data.vendorId)) && isImmutable('studentId');
+      allow delete: if false;
+    }
+
+    /**
+     * @description Student reviews for properties.
+     * @path /reviews/{reviewId}
+     * @allow (get, list) by any signed-in user.
+     * @allow (create, update, delete) by the student who wrote the review.
+     * @principle Public readability with strict individual ownership for management.
+     */
+    match /reviews/{reviewId} {
+      allow get, list: if isSignedIn();
+      allow create: if isDataOwner(request.resource.data.studentId);
+      allow update: if isExistingDataOwner(resource.data.studentId) && isImmutable('studentId');
+      allow delete: if isExistingDataOwner(resource.data.studentId);
+    }
+
+    /**
+     * @description Global badges and achievements.
+     * @path /badges/{badgeId}
+     * @allow (get, list) by any signed-in user.
+     * @deny (create, update, delete) Restricted to administrative operations via Cloud Functions.
+     * @principle Public achievement definitions that cannot be modified by end-users.
+     */
+    match /badges/{badgeId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+  }
+}
