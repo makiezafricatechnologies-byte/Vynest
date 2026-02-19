@@ -14,10 +14,6 @@ service cloud.firestore {
     match /students/{studentId} {
       allow read: if isSignedIn();
       allow write: if isOwner(studentId);
-      
-      match /synced_contacts/{contactId} {
-        allow read, write: if isOwner(studentId);
-      }
     }
 
     match /posts/{postId} {
@@ -25,6 +21,12 @@ service cloud.firestore {
       allow create: if isSignedIn();
       allow update: if isSignedIn();
       allow delete: if isOwner(resource.data.studentId);
+
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn();
+        allow delete: if isOwner(resource.data.studentId);
+      }
     }
 
     match /stories/{storyId} {
@@ -35,14 +37,13 @@ service cloud.firestore {
     }
 
     match /messages/{convId}/chats/{msgId} {
-      // Use regex to verify the user is part of the conversation ID [uid1_uid2]
       allow read: if isSignedIn() && (convId.matches('^' + request.auth.uid + '_.*') || convId.matches('.*_' + request.auth.uid + '$'));
       allow create: if isSignedIn() && request.auth.uid == request.resource.data.senderId;
     }
 
     match /events/{eventId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn(); // Allow writing for prototype admin hub
+      allow write: if isSignedIn(); 
     }
 
     match /emergency_requests/{requestId} {
@@ -52,11 +53,6 @@ service cloud.firestore {
     }
 
     match /receipts/{receiptId} {
-      allow read: if isSignedIn() && (request.auth.uid == resource.data.scholarId);
-      allow create: if isSignedIn();
-    }
-
-    match /bookings/{bookingId} {
       allow read: if isSignedIn() && (request.auth.uid == resource.data.scholarId);
       allow create: if isSignedIn();
     }

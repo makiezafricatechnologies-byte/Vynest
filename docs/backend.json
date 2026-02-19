@@ -50,19 +50,20 @@
         "studentAvatar": { "type": "string" },
         "caption": { "type": "string" },
         "imageUrl": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "type": { "type": "string", "enum": ["image", "video"] },
         "likes": { "type": "array", "items": { "type": "string" } },
         "timestamp": { "type": "string", "format": "date-time" }
       }
     },
-    "Story": {
-      "title": "Scholar Story",
+    "Comment": {
+      "title": "Post Comment",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "studentId": { "type": "string" },
         "studentName": { "type": "string" },
-        "imageUrl": { "type": "string" },
-        "likes": { "type": "array", "items": { "type": "string" } },
+        "text": { "type": "string" },
         "timestamp": { "type": "string", "format": "date-time" }
       }
     },
@@ -76,18 +77,6 @@
         "receiverId": { "type": "string" },
         "content": { "type": "string" },
         "type": { "type": "string", "enum": ["text", "image", "story_reply"] },
-        "timestamp": { "type": "string", "format": "date-time" }
-      }
-    },
-    "InstitutionEvent": {
-      "title": "Institutional Sync Event",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "imageUrl": { "type": "string" },
-        "likes": { "type": "array", "items": { "type": "string" } },
         "timestamp": { "type": "string", "format": "date-time" }
       }
     }
@@ -108,14 +97,14 @@
         "path": "/posts/{postId}",
         "definition": {
           "entityName": "Post",
-          "description": "Campus social feed entries."
+          "description": "Campus social feed entries readable by all scholars."
         }
       },
       {
-        "path": "/stories/{storyId}",
+        "path": "/posts/{postId}/comments/{commentId}",
         "definition": {
-          "entityName": "Story",
-          "description": "24h temporary scholar updates."
+          "entityName": "Comment",
+          "description": "Real-time engagement nodes for social broadcasts."
         }
       },
       {
@@ -123,13 +112,6 @@
         "definition": {
           "entityName": "Message",
           "description": "Secure scholar-to-scholar DM nodes."
-        }
-      },
-      {
-        "path": "/events/{eventId}",
-        "definition": {
-          "entityName": "InstitutionEvent",
-          "description": "Official institutional broadcast nodes."
         }
       }
     ]

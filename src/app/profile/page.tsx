@@ -12,7 +12,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   ShieldCheck, LogOut, Camera, User as UserIcon, 
   MapPin, Fingerprint, Map, Loader2, RefreshCw,
-  Users, Share2, UploadCloud, Lock, ShieldAlert
+  Users, Share2, UploadCloud, Lock, ShieldAlert,
+  SmartphoneNfc
 } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { signOut, updateProfile } from "firebase/auth";
@@ -31,7 +32,6 @@ export default function ProfilePage() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
-  const [isSyncingContacts, setIsSyncingContacts] = useState(false);
   
   const studentRef = useMemoFirebase(() => 
     (db && user) ? doc(db, "students", user.uid) : null, 
@@ -48,7 +48,7 @@ export default function ProfilePage() {
     phone: "",
     institution: "",
     course: "",
-    inboxLockEnabled: false,
+    inboxLockEnabled: true,
     emergencyContacts: [
       { name: "", relationship: "Parent/Guardian", phone: "" },
       { name: "", relationship: "Relative", phone: "" },
@@ -66,7 +66,7 @@ export default function ProfilePage() {
         phone: studentData.phone || "",
         institution: studentData.institution || "",
         course: studentData.course || "",
-        inboxLockEnabled: studentData.inboxLockEnabled || false,
+        inboxLockEnabled: studentData.inboxLockEnabled !== undefined ? studentData.inboxLockEnabled : true,
         emergencyContacts: studentData.emergencyContacts || [
           { name: "", relationship: "Parent/Guardian", phone: "" },
           { name: "", relationship: "Relative", phone: "" },
@@ -76,23 +76,6 @@ export default function ProfilePage() {
       setProfilePhoto(studentData.avatarUrl || user?.photoURL || null);
     }
   }, [studentData, user]);
-
-  const handleSyncContacts = async () => {
-    if (!user || !db) return;
-    setIsSyncingContacts(true);
-    try {
-      await addDoc(collection(db, "students", user.uid, "synced_contacts"), {
-        timestamp: new Date().toISOString(),
-        status: 'encrypted',
-        count: 142
-      });
-      toast({ title: "Contacts Synchronized", description: "142 peer nodes bridged to Vynesto ecosystem." });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Sync Failure", description: "Contact protocol offline." });
-    } finally {
-      setIsSyncingContacts(false);
-    }
-  };
 
   const handleResetHub = async () => {
     if (!user || !db) return;
@@ -155,77 +138,83 @@ export default function ProfilePage() {
 
   if (isDataLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
       </div>
     );
   }
 
   return (
-    <div className="pb-24 bg-slate-50/50 min-h-screen font-body">
+    <div className="pb-24 bg-white min-h-screen font-body">
       <Header />
       <main className="max-w-4xl mx-auto p-6 space-y-12">
         <div className="flex flex-col items-center gap-8 py-10">
           <div className="relative group">
-            <Avatar className="w-56 h-56 border-8 border-white shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-transform duration-500 hover:scale-105">
-              <AvatarImage src={profilePhoto || ""} className="object-cover" />
-              <AvatarFallback className="bg-primary text-white text-6xl font-black">{profileData.name?.[0] || "S"}</AvatarFallback>
-            </Avatar>
+            <div className="p-1 rounded-full bg-gradient-to-tr from-amber-400 via-rose-500 to-primary">
+              <Avatar className="w-48 h-48 border-4 border-white shadow-2xl transition-transform duration-500 hover:scale-105">
+                <AvatarImage src={profilePhoto || ""} className="object-cover" />
+                <AvatarFallback className="bg-slate-50 text-slate-200 text-6xl font-black">{profileData.name?.[0] || "S"}</AvatarFallback>
+              </Avatar>
+            </div>
             <button 
               onClick={() => fileInputRef.current?.click()}
-              className="absolute bottom-6 right-6 p-5 bg-slate-900 text-white rounded-[1.5rem] shadow-2xl hover:bg-primary transition-all active:scale-90"
+              className="absolute bottom-4 right-4 p-4 bg-slate-900 text-white rounded-2xl shadow-2xl hover:bg-primary transition-all active:scale-90"
             >
-              <Camera className="h-7 w-7" />
+              <Camera className="h-6 w-6" />
             </button>
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handlePhotoUpload} />
           </div>
-          <div className="text-center space-y-3">
-            <h1 className="text-5xl font-headline font-black tracking-tighter">{profileData.name || "New Scholar"}</h1>
-            <p className="text-primary font-black uppercase text-[10px] tracking-[0.4em]">@{profileData.username || "scholar_node"}</p>
-            <div className="flex justify-center gap-4 pt-4">
-              <Badge className="bg-emerald-100 text-emerald-700 border-none font-black uppercase text-[10px] h-8 px-6">STATUS: SYNCED</Badge>
-              <Badge variant="outline" className="border-slate-200 flex items-center gap-3 h-8 px-6 font-black text-[10px] uppercase">
-                <Fingerprint className="h-4 w-4 text-primary" /> RANK: BRONZE
+          <div className="text-center space-y-2">
+            <h1 className="text-4xl font-headline font-black tracking-tighter lowercase">@{profileData.username || "scholar_node"}</h1>
+            <p className="text-slate-400 font-bold uppercase text-[9px] tracking-[0.4em]">{profileData.name}</p>
+            <div className="flex justify-center gap-3 pt-4">
+              <Badge className="bg-emerald-50 text-emerald-600 border-none font-black uppercase text-[8px] h-7 px-4 rounded-xl">ACTIVE HUB</Badge>
+              <Badge variant="outline" className="border-slate-100 flex items-center gap-2 h-7 px-4 font-black text-[8px] uppercase rounded-xl">
+                <SmartphoneNfc className="h-3 w-3 text-primary" /> PASSKEY ENABLED
               </Badge>
             </div>
           </div>
         </div>
 
-        {/* Security & Sync Node */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="rounded-[3rem] border-none bg-slate-900 text-white p-10 space-y-6 shadow-2xl relative overflow-hidden group">
+        {/* High-Security Nodes */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card className="rounded-[2.5rem] border-none bg-slate-900 text-white p-8 space-y-6 shadow-2xl relative overflow-hidden group">
             <div className="relative z-10 space-y-6">
               <div className="flex items-center gap-4">
-                <Lock className="h-8 w-8 text-primary" />
-                <h3 className="text-xl font-black uppercase tracking-tight">Inbox Security</h3>
+                <div className="p-3 bg-white/10 rounded-2xl shadow-inner">
+                  <Fingerprint className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="text-lg font-black uppercase tracking-tight">Inbox Passkey</h3>
               </div>
-              <div className="flex items-center justify-between bg-white/5 p-6 rounded-2xl border border-white/10">
+              <div className="flex items-center justify-between bg-white/5 p-5 rounded-2xl border border-white/10">
                 <div className="space-y-1">
-                  <p className="font-black text-xs uppercase tracking-widest">Biometric Lock</p>
-                  <p className="text-[10px] text-slate-400 font-medium">Use phone passkey for Inbox</p>
+                  <p className="font-black text-[10px] uppercase tracking-widest text-primary">Biometric Sync</p>
+                  <p className="text-[9px] text-slate-400 font-medium">Require phone unlock for Inbox</p>
                 </div>
                 <Switch 
                   checked={profileData.inboxLockEnabled}
                   onCheckedChange={(checked) => setProfileData({...profileData, inboxLockEnabled: checked})}
                 />
               </div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-relaxed italic">
-                *Passkey sync requires hardware-level biometric capability on your device node.
+              <p className="text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-relaxed italic">
+                *Requires hardware-level encryption synchronization with your mobile node.
               </p>
             </div>
           </Card>
 
-          <Card className="rounded-[3rem] border-none bg-amber-50 p-10 space-y-6 shadow-sm border border-amber-100 flex flex-col justify-center">
+          <Card className="rounded-[2.5rem] border-none bg-slate-50 p-8 space-y-6 shadow-sm border border-slate-100 flex flex-col justify-center">
             <div className="space-y-4">
               <div className="flex items-center gap-4">
-                <RefreshCw className="h-8 w-8 text-amber-600" />
-                <h3 className="text-xl font-black uppercase tracking-tight text-amber-700">Testing Sync</h3>
+                <div className="p-3 bg-white rounded-2xl shadow-inner">
+                  <RefreshCw className="h-6 w-6 text-amber-600" />
+                </div>
+                <h3 className="text-lg font-black uppercase tracking-tight text-slate-900">Testing Sync</h3>
               </div>
-              <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest leading-relaxed">Reset your hub to initial testing liquidity nodes (KSh 200k / 40k PTS).</p>
+              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-relaxed">Restore hub to test liquidity (KSh 200k / 40k PTS).</p>
               <Button 
                 onClick={handleResetHub}
                 disabled={isResetting}
-                className="w-full h-14 rounded-2xl bg-amber-600 text-white font-black uppercase text-[10px] tracking-widest hover:bg-amber-700 shadow-lg"
+                className="w-full h-12 rounded-xl bg-slate-900 text-white font-black uppercase text-[10px] tracking-widest hover:bg-primary shadow-xl"
               >
                 {isResetting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : "RESET TEST BALANCES"}
               </Button>
@@ -233,40 +222,39 @@ export default function ProfilePage() {
           </Card>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-12">
-          {/* Identity Hub */}
-          <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
-            <CardHeader className="p-0 mb-10 border-b pb-8">
-              <CardTitle className="text-3xl flex items-center gap-4 font-headline font-black">
-                <UserIcon className="h-8 w-8 text-primary" /> IDENTITY HUB
+        <form onSubmit={handleSave} className="space-y-10 pb-20">
+          <Card className="rounded-[3rem] border-none bg-white p-10 shadow-sm border border-slate-100">
+            <CardHeader className="p-0 mb-8">
+              <CardTitle className="text-2xl flex items-center gap-4 font-headline font-black uppercase">
+                <UserIcon className="h-6 w-6 text-primary" /> Identity ledger
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0 grid grid-cols-1 md:grid-cols-2 gap-10">
-              <div className="space-y-3">
-                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Full Legal Designation</Label>
-                <Input value={profileData.name} onChange={(e) => setProfileData({...profileData, name: e.target.value})} className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
+            <CardContent className="p-0 grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="space-y-2">
+                <Label className="text-slate-400 font-black uppercase text-[9px] tracking-[0.2em] ml-1">Scholar Designation (@)</Label>
+                <Input value={profileData.username} onChange={(e) => setProfileData({...profileData, username: e.target.value.toLowerCase().replace(/\s/g, '_')})} placeholder="username" className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner text-base font-black lowercase text-primary" />
               </div>
-              <div className="space-y-3">
-                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Inbox Username (@)</Label>
-                <Input value={profileData.username} onChange={(e) => setProfileData({...profileData, username: e.target.value.toLowerCase().replace(/\s/g, '_')})} placeholder="scholar_name" className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold text-primary" />
+              <div className="space-y-2">
+                <Label className="text-slate-400 font-black uppercase text-[9px] tracking-[0.2em] ml-1">Full Designation</Label>
+                <Input value={profileData.name} onChange={(e) => setProfileData({...profileData, name: e.target.value})} className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner text-base font-bold" />
               </div>
-              <div className="space-y-3">
-                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Admission Number</Label>
-                <Input required value={profileData.admissionNo} onChange={(e) => setProfileData({...profileData, admissionNo: e.target.value})} placeholder="CIT-01-0000/2026" className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
+              <div className="space-y-2">
+                <Label className="text-slate-400 font-black uppercase text-[9px] tracking-[0.2em] ml-1">Admission Number</Label>
+                <Input required value={profileData.admissionNo} onChange={(e) => setProfileData({...profileData, admissionNo: e.target.value})} placeholder="CIT-01-0000/2026" className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner text-base font-bold" />
               </div>
-              <div className="space-y-3">
-                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Institution Hub</Label>
-                <Input value={profileData.institution} onChange={(e) => setProfileData({...profileData, institution: e.target.value})} placeholder="University of Nairobi" className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
+              <div className="space-y-2">
+                <Label className="text-slate-400 font-black uppercase text-[9px] tracking-[0.2em] ml-1">Institutional Hub</Label>
+                <Input value={profileData.institution} onChange={(e) => setProfileData({...profileData, institution: e.target.value})} placeholder="University of Nairobi" className="h-14 rounded-2xl bg-slate-50 border-none shadow-inner text-base font-bold" />
               </div>
             </CardContent>
           </Card>
 
-          <div className="flex gap-6 pb-20">
-            <Button type="submit" className="flex-1 h-20 rounded-[2.5rem] text-2xl font-black bg-primary shadow-2xl shadow-primary/20 hover:scale-[1.02] transition-transform" disabled={isLoading}>
-              {isLoading ? <Loader2 className="h-8 w-8 animate-spin" /> : "SYNCHRONIZE IDENTITY"}
+          <div className="flex gap-4">
+            <Button type="submit" className="flex-1 h-16 rounded-[1.5rem] text-sm font-black bg-slate-900 uppercase tracking-widest shadow-2xl hover:bg-primary transition-all" disabled={isLoading}>
+              {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : "SYNCHRONIZE IDENTITY"}
             </Button>
-            <Button type="button" variant="outline" onClick={() => signOut(auth).then(() => router.push("/"))} className="h-20 rounded-[2.5rem] px-12 text-rose-600 border-rose-100 hover:bg-rose-50 transition-colors">
-              <LogOut className="h-8 w-8" />
+            <Button type="button" variant="outline" onClick={() => signOut(auth).then(() => router.push("/"))} className="h-16 rounded-[1.5rem] px-8 text-rose-600 border-rose-100 hover:bg-rose-50">
+              <LogOut className="h-6 w-6" />
             </Button>
           </div>
         </form>
