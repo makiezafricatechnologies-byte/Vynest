@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -49,7 +50,6 @@ export default function CampusPage() {
   );
   const { data: studentProfile } = useDoc(studentRef);
 
-  // Initialize Siren Audio Node
   useEffect(() => {
     if (typeof window !== "undefined") {
       const siren = new Audio("https://www.soundjay.com/buttons/sounds/beep-01a.mp3");
@@ -71,7 +71,6 @@ export default function CampusPage() {
     isTriggeringRef.current = false;
   }, []);
 
-  // SOS Countdown Loop
   useEffect(() => {
     let timer: NodeJS.Timeout;
     if (sosState === "countdown") {
@@ -162,7 +161,6 @@ export default function CampusPage() {
     <div className={`pb-24 min-h-screen transition-all duration-700 ${sosState === 'active' ? 'bg-red-100' : 'bg-slate-50'}`}>
       <Header />
       <main className="max-w-4xl mx-auto p-6 space-y-12">
-        
         <div className="text-center space-y-6 pt-10">
           <div className={`
             inline-flex items-center justify-center p-12 rounded-full border-[12px] transition-all duration-500
