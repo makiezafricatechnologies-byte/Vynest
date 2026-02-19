@@ -19,15 +19,23 @@ import {
   ChevronRight,
   ShieldCheck,
   Zap,
-  Loader2
+  Loader2,
+  MapPin,
+  Map,
+  ExternalLink,
+  Target
 } from "lucide-react";
 import Link from "next/link";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
+import { useState, useEffect } from "react";
 
 export default function Dashboard() {
   const { user } = useUser();
   const db = useFirestore();
+  
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
 
   const studentRef = useMemoFirebase(() => 
     (db && user) ? doc(db, "students", user.uid) : null, 
@@ -35,68 +43,142 @@ export default function Dashboard() {
   );
   const { data: studentData, isLoading } = useDoc(studentRef);
 
+  useEffect(() => {
+    if (typeof window !== "undefined" && navigator.geolocation) {
+      setIsLocating(true);
+      const watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          setIsLocating(false);
+        },
+        (err) => {
+          console.warn("GPS Permission Denied or Failed", err);
+          setIsLocating(false);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0
+        }
+      );
+      return () => navigator.geolocation.clearWatch(watchId);
+    }
+  }, []);
+
   return (
     <div className="pb-32 bg-slate-50/50 min-h-screen font-body">
       <Header />
       <main className="max-w-7xl mx-auto p-4 md:p-8 space-y-12 md:space-y-20">
         
-        {/* 1. TOP: Financial Synchronization Core */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-10 pt-6">
-          <Card className="bg-slate-900 text-white border-none rounded-[2.5rem] md:rounded-[3.5rem] shadow-2xl overflow-hidden relative group min-h-[280px] flex flex-col justify-center">
-            <CardContent className="p-8 md:p-14 space-y-6 md:space-y-8 relative z-10">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-3 opacity-60">
-                  <Wallet className="h-5 w-5 text-primary" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.3em]">Liquid Hub Balance</span>
-                </div>
-                <Badge className="bg-primary border-none font-black text-[10px] px-4 py-1">KES ACTIVE</Badge>
-              </div>
-              <div className="space-y-2">
-                {isLoading ? (
-                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                ) : (
-                  <div className="text-6xl md:text-8xl font-headline font-black tracking-tighter leading-none">
-                    KSh {studentData?.walletBalance?.toLocaleString() || "0"}
-                  </div>
-                )}
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Verified Digital Liquidity</p>
-              </div>
-              <Link href="/wallet" className="inline-flex items-center gap-3 text-primary font-black text-xs uppercase tracking-widest hover:gap-5 transition-all">
-                Sync Wallet Node <ArrowRight className="h-4 w-4" />
-              </Link>
-            </CardContent>
-            <div className="absolute -right-12 -bottom-12 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-1000">
-              <Wallet className="w-64 h-64 md:w-96 md:h-96" />
+        {/* 1. TOP: Live Telemetry & Identity Hub */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6">
+          {/* High-Fidelity Location Node */}
+          <Card className="lg:col-span-7 bg-slate-900 text-white border-none rounded-[2.5rem] md:rounded-[3.5rem] shadow-2xl overflow-hidden relative group min-h-[350px]">
+            <div className="absolute inset-0 z-0">
+              {location ? (
+                <iframe
+                  title="Live Tracking Node"
+                  width="100%"
+                  height="100%"
+                  frameBorder="0"
+                  src={`https://maps.google.com/maps?q=${location.lat},${location.lng}&z=16&output=embed`}
+                  className="grayscale-[0.8] contrast-[1.2] opacity-30 hover:opacity-50 transition-opacity duration-1000"
+                />
+              ) : (
+                <div className="w-full h-full bg-slate-800 animate-pulse" />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
             </div>
+
+            <CardContent className="p-8 md:p-14 space-y-8 relative z-10 h-full flex flex-col justify-end">
+              <div className="flex justify-between items-start">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-primary rounded-lg shadow-lg">
+                      <Target className="h-5 w-5 text-white animate-pulse" />
+                    </div>
+                    <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Live Area Hub 2026</span>
+                  </div>
+                  <h2 className="text-4xl md:text-6xl font-headline font-black tracking-tighter leading-none">
+                    {isLocating ? "Acquiring Sync..." : location ? "Area Locked" : "Initializing GPS..."}
+                  </h2>
+                </div>
+                {location && (
+                  <a href={`https://www.google.com/maps?q=${location.lat},${location.lng}`} target="_blank">
+                    <Button variant="ghost" size="icon" className="h-14 w-14 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/10 hover:bg-white/20">
+                      <ExternalLink className="h-6 w-6 text-white" />
+                    </Button>
+                  </a>
+                )}
+              </div>
+
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pt-10 border-t border-white/10">
+                <div className="space-y-2">
+                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Precision Coordinates</p>
+                  <p className="text-2xl font-mono font-black tracking-widest">
+                    {location ? `${location.lat.toFixed(6)}, ${location.lng.toFixed(6)}` : "0.000000, 0.000000"}
+                  </p>
+                </div>
+                <Badge className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 px-6 py-2 rounded-full font-black text-[9px] uppercase tracking-[0.3em] flex items-center gap-2">
+                  <div className="w-2 h-2 bg-emerald-400 rounded-full animate-ping" />
+                  TRANSMITTING
+                </Badge>
+              </div>
+            </CardContent>
           </Card>
 
-          <Card className="bg-white border-none rounded-[2.5rem] md:rounded-[3.5rem] shadow-sm overflow-hidden relative group border-t-8 border-amber-400 min-h-[280px] flex flex-col justify-center">
-            <CardContent className="p-8 md:p-14 space-y-6 md:space-y-8 relative z-10">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-3 text-slate-400">
-                  <Trophy className="h-5 w-5 text-amber-500" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.3em]">Merit Points Sync</span>
-                </div>
-                <Badge className="bg-amber-100 text-amber-700 border-none font-black text-[10px] px-4 py-1 uppercase tracking-widest">GOLD STATUS</Badge>
-              </div>
-              <div className="space-y-2">
-                {isLoading ? (
-                  <Loader2 className="h-12 w-12 animate-spin text-amber-500" />
-                ) : (
-                  <div className="text-6xl md:text-8xl font-headline font-black tracking-tighter text-slate-900 leading-none">
-                    {studentData?.pointsBalance?.toLocaleString() || "0"} <span className="text-xl md:text-2xl text-slate-300 font-body uppercase">pts</span>
+          {/* Quick Stats Column */}
+          <div className="lg:col-span-5 grid grid-cols-1 gap-8">
+            <Card className="bg-white border-none rounded-[2.5rem] md:rounded-[3.5rem] shadow-sm overflow-hidden relative group flex flex-col justify-center">
+              <CardContent className="p-8 md:p-14 space-y-6 relative z-10">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-3 text-slate-400">
+                    <Wallet className="h-5 w-5 text-primary" />
+                    <span className="text-[10px] font-black uppercase tracking-[0.3em]">Liquid Hub Balance</span>
                   </div>
-                )}
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Institutional Merit Reward Node</p>
-              </div>
-              <Link href="/rewards" className="inline-flex items-center gap-3 text-amber-500 font-black text-xs uppercase tracking-widest hover:gap-5 transition-all">
-                Redeem Merit Node <ArrowRight className="h-4 w-4" />
-              </Link>
-            </CardContent>
-            <div className="absolute -right-12 -bottom-12 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-1000">
-              <Trophy className="w-64 h-64 md:w-96 md:h-96 text-amber-500" />
-            </div>
-          </Card>
+                  <Badge className="bg-primary border-none font-black text-[10px] px-4 py-1">KES ACTIVE</Badge>
+                </div>
+                <div className="space-y-1">
+                  {isLoading ? (
+                    <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                  ) : (
+                    <div className="text-5xl md:text-7xl font-headline font-black tracking-tighter leading-none">
+                      KSh {studentData?.walletBalance?.toLocaleString() || "0"}
+                    </div>
+                  )}
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Verified Digital Assets</p>
+                </div>
+                <Link href="/wallet" className="inline-flex items-center gap-3 text-primary font-black text-xs uppercase tracking-widest hover:gap-5 transition-all">
+                  Manage Wallet <ArrowRight className="h-4 w-4" />
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white border-none rounded-[2.5rem] md:rounded-[3.5rem] shadow-sm overflow-hidden relative group flex flex-col justify-center border-t-8 border-amber-400">
+              <CardContent className="p-8 md:p-14 space-y-6 relative z-10">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-3 text-slate-400">
+                    <Trophy className="h-5 w-5 text-amber-500" />
+                    <span className="text-[10px] font-black uppercase tracking-[0.3em]">Merit Points Sync</span>
+                  </div>
+                  <Badge className="bg-amber-100 text-amber-700 border-none font-black text-[10px] px-4 py-1 uppercase tracking-widest">GOLD RANK</Badge>
+                </div>
+                <div className="space-y-1">
+                  {isLoading ? (
+                    <Loader2 className="h-12 w-12 animate-spin text-amber-500" />
+                  ) : (
+                    <div className="text-5xl md:text-7xl font-headline font-black tracking-tighter leading-none">
+                      {studentData?.pointsBalance?.toLocaleString() || "0"} <span className="text-lg text-slate-300 font-body uppercase">pts</span>
+                    </div>
+                  )}
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Institutional Merit Reward</p>
+                </div>
+                <Link href="/rewards" className="inline-flex items-center gap-3 text-amber-500 font-black text-xs uppercase tracking-widest hover:gap-5 transition-all">
+                  Redeem Merit <ArrowRight className="h-4 w-4" />
+                </Link>
+              </CardContent>
+            </Card>
+          </div>
         </section>
 
         {/* 2. Institutional Node: Events & Deadlines */}
