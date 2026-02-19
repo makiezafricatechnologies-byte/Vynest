@@ -80,8 +80,9 @@ export default function AuthPage() {
         id: firebaseUser.uid,
         name: name,
         email: email,
-        pointsBalance: 0,
-        walletBalance: 0,
+        // TEST BALANCES 2026
+        pointsBalance: 40000,
+        walletBalance: 200000,
         verifiedStatus: 'unverified',
         level: 1,
         createdAt: new Date().toISOString()
@@ -118,8 +119,9 @@ export default function AuthPage() {
           id: user.uid,
           name: user.displayName || "Scholar",
           email: user.email || "",
-          pointsBalance: 0,
-          walletBalance: 0,
+          // TEST BALANCES 2026
+          pointsBalance: 40000,
+          walletBalance: 200000,
           verifiedStatus: 'unverified',
           level: 1,
           createdAt: new Date().toISOString()
