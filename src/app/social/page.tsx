@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 const STORIES = [
   { id: 1, name: "Alice", avatar: "https://picsum.photos/seed/s1/200/200", isLive: true },
