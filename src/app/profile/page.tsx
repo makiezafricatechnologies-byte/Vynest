@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -11,11 +10,11 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   ShieldCheck, LogOut, Camera, User as UserIcon, 
-  MapPin, Fingerprint, Map, Loader2, ExternalLink
+  MapPin, Fingerprint, Map, Loader2, ExternalLink, RefreshCw
 } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { signOut, updateProfile } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, updateDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
@@ -28,8 +27,8 @@ export default function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   
-  // Fetch profile data from Firestore for the photo and other fields
   const studentRef = useMemoFirebase(() => 
     (db && user) ? doc(db, "students", user.uid) : null, 
     [db, user]
@@ -52,7 +51,6 @@ export default function ProfilePage() {
     gpsLocation: null as { lat: number; lng: number } | null,
   });
 
-  // Sync state with Firestore data when it loads
   useEffect(() => {
     if (studentData) {
       setProfileData({
@@ -89,11 +87,28 @@ export default function ProfilePage() {
     }
   }, []);
 
+  const handleResetHub = async () => {
+    if (!user || !db) return;
+    setIsResetting(true);
+    try {
+      const studentRef = doc(db, "students", user.uid);
+      await updateDoc(studentRef, {
+        pointsBalance: 40000,
+        walletBalance: 200000,
+        updatedAt: new Date().toISOString()
+      });
+      toast({ title: "Hub Reset Successful", description: "Balances synchronized to KSh 200,000 and 40,000 PTS." });
+    } catch (error: any) {
+      toast({ title: "Reset Error", description: error.message, variant: "destructive" });
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    // Check file size (limit to ~800KB for Firestore doc safety)
     if (file.size > 800000) {
       toast({ 
         title: "Image too large", 
@@ -193,6 +208,27 @@ export default function ProfilePage() {
         </div>
 
         <form onSubmit={handleSave} className="space-y-12">
+          {/* Dev Test Controls */}
+          <Card className="rounded-[3.5rem] border-none bg-amber-50 p-12 shadow-inner border border-amber-100">
+            <CardHeader className="p-0 mb-6">
+              <CardTitle className="text-xl flex items-center gap-4 font-headline font-black text-amber-700 uppercase">
+                <RefreshCw className="h-6 w-6" /> Test Environment Control
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0 space-y-6">
+              <p className="text-xs font-bold text-amber-600 leading-relaxed">If your balances are not showing the required test amounts (200k / 40k), use the button below to force-reset your scholarship telemetry.</p>
+              <Button 
+                type="button" 
+                onClick={handleResetHub}
+                disabled={isResetting}
+                className="h-14 rounded-2xl bg-amber-600 text-white font-black uppercase text-[10px] tracking-widest hover:bg-amber-700 shadow-lg shadow-amber-200"
+              >
+                {isResetting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+                RESET TEST BALANCES (200K / 40K)
+              </Button>
+            </CardContent>
+          </Card>
+
           {/* Identity Card */}
           <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
             <CardHeader className="p-0 mb-10 border-b pb-8">
@@ -271,7 +307,6 @@ export default function ProfilePage() {
                 )}
               </div>
 
-              {/* Real-time Map Iframe */}
               {profileData.gpsLocation && (
                 <div className="relative h-80 w-full rounded-[2.5rem] overflow-hidden border-4 border-white/5 shadow-inner bg-slate-800 group">
                   <iframe
