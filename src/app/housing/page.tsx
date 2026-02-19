@@ -7,59 +7,41 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, MapPin, Star, Wifi, Shield, SlidersHorizontal, ClipboardCheck, Trash2, Zap, GraduationCap } from "lucide-react";
-import { useState, useMemo } from "react";
+import { 
+  Search, MapPin, Star, Wifi, Shield, SlidersHorizontal, 
+  ClipboardCheck, Trash2, Zap, GraduationCap, Navigation,
+  Clock, CheckCircle2, Video, Loader2
+} from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { toast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
-import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc } from "firebase/firestore";
+import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase";
+import { doc, collection, query, where, orderBy } from "firebase/firestore";
 
-const PROPERTIES = [
-  {
-    id: "h1",
-    title: "Vynesto Luxury Suites",
-    price: 15000,
-    location: "Near UoN Main Gate",
-    institution: "University of Nairobi",
-    rating: 4.8,
-    reviews: 124,
-    type: "Studio Apartment",
-    image: "https://picsum.photos/seed/h1/800/600",
-    amenities: ["WiFi", "Water", "Gym"]
-  },
-  {
-    id: "h2",
-    title: "Greenwood Student Hostel",
-    price: 8500,
-    location: "Parklands Area",
-    institution: "University of Nairobi",
-    rating: 4.2,
-    reviews: 89,
-    type: "Shared Room",
-    image: "https://picsum.photos/seed/h2/800/600",
-    amenities: ["Security", "WiFi", "Dining"]
-  },
-  {
-    id: "h3",
-    title: "Kenyatta Heights Hub",
-    price: 22000,
-    location: "Thika Road Hub",
-    institution: "Kenyatta University",
-    rating: 4.9,
-    reviews: 210,
-    type: "1 Bedroom",
-    image: "https://picsum.photos/seed/h3/800/600",
-    amenities: ["Pool", "Security", "AC"]
-  }
+const INSTITUTION_NODES = [
+  { name: "University of Nairobi", lat: -1.2801, lng: 36.8163 },
+  { name: "Kenyatta University", lat: -1.1811, lng: 36.9275 },
+  { name: "JKUAT", lat: -1.0912, lng: 37.0117 }
 ];
+
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371; // km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
 
 export default function HousingPage() {
   const router = useRouter();
   const { user } = useUser();
   const db = useFirestore();
   
-  const [bookings, setBookings] = useState<typeof PROPERTIES>([]);
+  const [checklist, setChecklist] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
 
   const studentRef = useMemoFirebase(() => 
@@ -68,194 +50,178 @@ export default function HousingPage() {
   );
   const { data: studentData } = useDoc(studentRef);
 
+  const propertiesQuery = useMemoFirebase(() => {
+    if (!db) return null;
+    return query(collection(db, "properties"), where("verificationStatus", "==", "verified"));
+  }, [db]);
+
+  const { data: remoteProperties, isLoading } = useCollection(propertiesQuery);
+
   const filteredProperties = useMemo(() => {
-    let list = PROPERTIES;
+    if (!remoteProperties) return [];
+    let list = [...remoteProperties];
     
     if (studentData?.institution) {
-      list = [...list].sort((a, b) => {
-        if (a.institution === studentData.institution && b.institution !== studentData.institution) return -1;
-        if (a.institution !== studentData.institution && b.institution === studentData.institution) return 1;
+      list = list.sort((a, b) => {
+        if (a.institutionPartner === studentData.institution && b.institutionPartner !== studentData.institution) return -1;
+        if (a.institutionPartner !== studentData.institution && b.institutionPartner === studentData.institution) return 1;
         return 0;
       });
     }
 
     if (searchQuery) {
+      const q = searchQuery.toLowerCase();
       list = list.filter(p => 
-        p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-        p.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.institution.toLowerCase().includes(searchQuery.toLowerCase())
+        p.title.toLowerCase().includes(q) || 
+        p.institutionPartner?.toLowerCase().includes(q)
       );
     }
 
     return list;
-  }, [studentData, searchQuery]);
+  }, [remoteProperties, studentData, searchQuery]);
 
-  const addToChecklist = (prop: typeof PROPERTIES[0]) => {
-    if (bookings.find(b => b.id === prop.id)) {
-      toast({ title: "Already Synchronized", description: "This hub is already in your checklist." });
-      return;
-    }
-    setBookings(prev => [...prev, prop]);
-    toast({ title: "Checklist Updated", description: `${prop.title} added to your potential hubs.` });
-  };
-
-  const removeFromChecklist = (id: string) => {
-    setBookings(prev => prev.filter(b => b.id !== id));
-  };
-
-  const handleEscrowPayment = (prop: typeof PROPERTIES[0]) => {
+  const handleEscrowPayment = (prop: any) => {
     const escrowAmount = prop.price * 0.2;
     router.push(`/checkout?type=housing&id=${prop.id}&amount=${escrowAmount}&name=${encodeURIComponent(prop.title)}`);
   };
 
   return (
-    <div className="pb-32 bg-slate-50 min-h-screen">
+    <div className="pb-32 bg-slate-50 min-h-screen font-body">
       <Header />
-      <main className="max-w-7xl mx-auto p-4 md:p-10 space-y-10 md:space-y-16">
-        <div className="space-y-8 pt-6 px-2">
+      <main className="max-w-7xl mx-auto p-4 md:p-10 space-y-10">
+        <div className="space-y-8 pt-6">
           <div className="flex justify-between items-end gap-6">
             <div className="space-y-3">
-              <h2 className="text-5xl md:text-8xl font-headline font-black tracking-tighter uppercase leading-none">Housing Hub</h2>
-              <p className="text-slate-400 font-black uppercase text-[10px] md:text-xs tracking-[0.4em]">Verified Scholar Residences 2026</p>
+              <h2 className="text-5xl md:text-7xl font-headline font-black tracking-tighter uppercase leading-none">Housing Hub</h2>
+              <p className="text-slate-400 font-black uppercase text-[10px] tracking-[0.4em]">Verified Scholar Residences 2026</p>
             </div>
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="relative h-16 w-16 md:h-20 md:w-20 rounded-3xl bg-white border-none shadow-2xl">
-                  <ClipboardCheck className="h-8 w-8 md:h-10 md:w-10 text-primary" />
-                  {bookings.length > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-accent text-white text-[10px] w-7 h-7 rounded-full flex items-center justify-center font-black border-4 border-white shadow-lg">
-                      {bookings.length}
-                    </span>
-                  )}
+                <Button variant="outline" className="relative h-16 w-16 md:h-20 md:w-20 rounded-3xl bg-white border-none shadow-2xl">
+                  <ClipboardCheck className="h-8 w-8 text-primary" />
+                  {checklist.length > 0 && <span className="absolute -top-1 -right-1 bg-accent text-white text-[10px] w-7 h-7 rounded-full flex items-center justify-center font-black border-4 border-white">{checklist.length}</span>}
                 </Button>
               </SheetTrigger>
-              <SheetContent className="w-full sm:max-w-md bg-white rounded-l-[3rem] border-none shadow-2xl p-10">
-                <SheetHeader>
-                  <SheetTitle className="text-3xl font-headline font-black tracking-tight">Housing Checklist</SheetTitle>
-                </SheetHeader>
-                <div className="mt-10 space-y-8 overflow-y-auto max-h-[70vh] pr-4">
-                  {bookings.length === 0 ? (
-                    <div className="text-center py-20 space-y-6">
-                      <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto shadow-inner">
-                        <ClipboardCheck className="h-12 w-12 text-slate-100" />
+              <SheetContent className="w-full sm:max-w-md bg-white rounded-l-[3rem] p-10">
+                <SheetHeader><SheetTitle className="text-2xl font-black uppercase tracking-tight">Sync Checklist</SheetTitle></SheetHeader>
+                <div className="mt-10 space-y-6">
+                  {checklist.length === 0 ? (
+                    <div className="text-center py-20 opacity-20"><ClipboardCheck className="h-16 w-16 mx-auto mb-4" /><p className="font-black text-[10px] uppercase">Node Empty</p></div>
+                  ) : checklist.map(item => (
+                    <div key={item.id} className="bg-slate-50 p-6 rounded-2xl flex items-center justify-between border">
+                      <div className="flex items-center gap-4">
+                        <img src={item.images[0]} className="w-12 h-12 rounded-xl object-cover" />
+                        <span className="font-black text-xs uppercase">{item.title}</span>
                       </div>
-                      <p className="font-black text-slate-300 uppercase tracking-widest text-xs">No hubs synchronized yet</p>
+                      <Button variant="ghost" size="icon" onClick={() => setChecklist(prev => prev.filter(x => x.id !== item.id))}><Trash2 className="h-4 w-4 text-slate-300" /></Button>
                     </div>
-                  ) : (
-                    bookings.map((prop) => (
-                      <div key={prop.id} className="bg-slate-50 p-8 rounded-[2.5rem] border border-slate-100 space-y-8 shadow-sm">
-                        <div className="flex gap-6 items-center">
-                          <img src={prop.image} className="w-20 h-20 rounded-[1.5rem] object-cover shadow-md" alt="" />
-                          <div className="flex-1">
-                            <h4 className="font-black text-lg leading-tight line-clamp-1">{prop.title}</h4>
-                            <p className="text-sm text-primary font-black mt-1">KSh {prop.price.toLocaleString()}/mo</p>
-                          </div>
-                          <Button variant="ghost" size="icon" onClick={() => removeFromChecklist(prop.id)} className="h-12 w-12 rounded-xl text-slate-300 hover:text-destructive hover:bg-destructive/10">
-                            <Trash2 className="h-5 w-5" />
-                          </Button>
-                        </div>
-                        <Button 
-                          onClick={() => handleEscrowPayment(prop)}
-                          className="w-full h-14 rounded-2xl bg-slate-900 text-white font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:bg-primary transition-all"
-                        >
-                          INITIALIZE 20% ESCROW
-                        </Button>
-                      </div>
-                    ))
-                  )}
+                  ))}
                 </div>
               </SheetContent>
             </Sheet>
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-6">
-            <div className="relative flex-1">
-              <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-300" />
-              <Input 
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search location, hub, or institution..." 
-                className="pl-16 h-16 md:h-20 rounded-3xl bg-white border-none shadow-sm text-lg md:text-xl font-bold focus-visible:ring-2 focus-visible:ring-primary/20" 
-              />
-            </div>
-            <Button variant="outline" size="icon" className="hidden lg:flex h-20 w-20 rounded-3xl border-none bg-white shadow-sm hover:bg-slate-50">
-              <SlidersHorizontal className="h-8 w-8" />
-            </Button>
+          <div className="relative flex-1">
+            <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-300" />
+            <Input 
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Search location, hub, or institution..." 
+              className="pl-16 h-16 md:h-20 rounded-3xl bg-white border-none shadow-sm text-lg font-bold" 
+            />
           </div>
-
-          {studentData?.institution && (
-            <div className="flex items-center gap-4 bg-primary/5 p-6 rounded-3xl border border-primary/10 shadow-sm">
-               <div className="p-3 bg-white rounded-xl shadow-inner">
-                 <GraduationCap className="h-6 w-6 text-primary" />
-               </div>
-               <div className="space-y-1">
-                 <span className="text-[10px] md:text-xs font-black uppercase tracking-[0.2em] text-primary/60">Institutional Filter Node</span>
-                 <p className="text-xs md:text-sm font-black uppercase tracking-widest text-primary leading-none">Best for {studentData.institution}</p>
-               </div>
-            </div>
-          )}
         </div>
 
         {/* Listings */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 md:gap-12 px-2">
-          {filteredProperties.map((prop) => (
-            <Card key={prop.id} className={`overflow-hidden border-none shadow-sm group bg-white rounded-[3rem] md:rounded-[4.5rem] hover:shadow-3xl transition-all duration-700 ${prop.institution === studentData?.institution ? 'ring-4 ring-primary/10' : ''}`}>
-              <div className="relative h-72 md:h-96 w-full overflow-hidden">
-                <img src={prop.image} alt={prop.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" />
-                <div className="absolute top-8 right-8 bg-white/95 backdrop-blur px-5 py-2.5 rounded-2xl flex items-center gap-2 shadow-2xl">
-                  <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
-                  <span className="text-lg font-black">{prop.rating}</span>
-                </div>
-                {prop.institution === studentData?.institution && (
-                  <div className="absolute top-8 left-8">
-                    <Badge className="bg-primary text-white border-none font-black px-6 py-2.5 shadow-2xl rounded-2xl text-[10px] md:text-xs uppercase tracking-widest flex gap-3 items-center">
-                       <Zap className="h-4 w-4 fill-current animate-pulse" /> BEST MATCH
-                    </Badge>
-                  </div>
-                )}
-                <div className="absolute bottom-8 left-8 right-8">
-                  <Badge className="bg-slate-900/90 text-white font-black h-14 w-full md:w-auto px-10 text-xl shadow-3xl backdrop-blur-xl rounded-2xl border-none flex justify-center md:inline-flex">KSh {prop.price.toLocaleString()}/mo</Badge>
-                </div>
-              </div>
-              <CardContent className="p-10 md:p-14 space-y-10">
-                <div className="space-y-3">
-                  <h3 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tighter leading-tight">{prop.title}</h3>
-                  <div className="flex items-center gap-3 text-xs text-slate-400 font-black uppercase tracking-widest">
-                    <MapPin className="h-5 w-5 text-primary" />
-                    <span>{prop.location}</span>
-                  </div>
-                </div>
-                
-                <div className="flex gap-4 flex-wrap">
-                  {prop.amenities.map(a => (
-                    <div key={a} className="flex items-center gap-3 bg-slate-50 px-6 py-3 rounded-2xl border border-slate-100 text-[10px] md:text-xs font-black uppercase tracking-widest text-slate-500 shadow-inner">
-                      {a === 'WiFi' && <Zap className="h-4 w-4 text-primary" />}
-                      {a === 'Security' && <Shield className="h-4 w-4 text-emerald-500" />}
-                      {a === 'Gym' && <Zap className="h-4 w-4 text-amber-500" />}
-                      {a}
-                    </div>
-                  ))}
-                </div>
+        {isLoading ? (
+          <div className="py-24 flex flex-col items-center gap-4 text-slate-200">
+            <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
+            <p className="font-black text-[10px] uppercase tracking-[0.5em]">Synchronizing Asset Nodes...</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-10">
+            {filteredProperties.map((prop) => {
+              const instNode = INSTITUTION_NODES.find(n => n.name === prop.institutionPartner);
+              const distance = (prop.location && instNode) ? calculateDistance(prop.location.lat, prop.location.lng, instNode.lat, instNode.lng) : 0;
+              const walkTime = Math.round((distance / 5) * 60);
+              const driveTime = Math.round((distance / 30) * 60);
 
-                <div className="pt-6 flex gap-6">
-                  <Button 
-                    onClick={() => handleEscrowPayment(prop)}
-                    className="flex-1 rounded-[1.5rem] md:rounded-[2rem] font-black h-16 md:h-20 text-lg md:text-xl bg-slate-900 shadow-2xl shadow-slate-200 text-white hover:bg-primary transition-all active:scale-95"
-                  >
-                    BOOK HUB
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="h-16 w-16 md:h-20 md:w-20 rounded-[1.5rem] md:rounded-[2rem] border-slate-200 text-slate-400 hover:text-primary hover:bg-primary/5 transition-all shadow-sm"
-                    onClick={() => addToChecklist(prop)}
-                  >
-                    <ClipboardCheck className="h-8 w-8 md:h-10 md:w-10" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              return (
+                <Card key={prop.id} className="overflow-hidden border-none shadow-sm group bg-white rounded-[3rem] hover:shadow-3xl transition-all duration-700">
+                  <div className="relative h-72 overflow-hidden">
+                    <img src={prop.images?.[0]} alt={prop.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" />
+                    <div className="absolute top-6 left-6 flex flex-col gap-3">
+                      <Badge className="bg-emerald-500 text-white border-none font-black px-4 py-1.5 shadow-2xl rounded-xl text-[9px] uppercase tracking-widest flex gap-2">
+                        <ShieldCheck className="h-3 w-3" /> VERIFIED ASSET
+                      </Badge>
+                      {prop.isPromoted && (
+                        <Badge className="bg-primary text-white border-none font-black px-4 py-1.5 shadow-2xl rounded-xl text-[9px] uppercase tracking-widest animate-pulse">
+                          <Zap className="h-3 w-3 fill-current" /> TOP CHOICE
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="absolute top-6 right-6 bg-white/95 backdrop-blur px-4 py-2 rounded-xl flex items-center gap-2 shadow-2xl">
+                      <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                      <span className="text-sm font-black">4.8</span>
+                    </div>
+                    <div className="absolute bottom-6 left-6 right-6">
+                      <div className="bg-slate-900/90 text-white p-4 backdrop-blur-xl rounded-2xl flex justify-between items-center shadow-3xl">
+                        <div>
+                          <p className="text-[8px] font-black uppercase tracking-widest opacity-60">Rent Node</p>
+                          <p className="text-xl font-headline font-black">KSh {prop.price.toLocaleString()}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[8px] font-black uppercase tracking-widest opacity-60">Security Hub</p>
+                          <p className="text-xs font-bold text-emerald-400">KSh {prop.deposit.toLocaleString()} DEP</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <CardContent className="p-8 space-y-8">
+                    <div className="space-y-2">
+                      <h3 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">{prop.title}</h3>
+                      <div className="flex items-center gap-2 text-[10px] text-slate-400 font-black uppercase tracking-widest">
+                        <GraduationCap className="h-4 w-4 text-primary" /> {prop.institutionPartner}
+                      </div>
+                    </div>
+
+                    {/* Telemetry Nodes */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-slate-50 p-4 rounded-2xl space-y-1">
+                        <p className="text-[8px] font-black text-slate-400 uppercase flex items-center gap-1.5">
+                          <Navigation className="h-3 w-3" /> Distance
+                        </p>
+                        <p className="text-sm font-black text-slate-900">{distance.toFixed(1)} km</p>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-2xl space-y-1">
+                        <p className="text-[8px] font-black text-slate-400 uppercase flex items-center gap-1.5">
+                          <Clock className="h-3 w-3" /> Walk Sync
+                        </p>
+                        <p className="text-sm font-black text-slate-900">{walkTime} min</p>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 flex-wrap">
+                      {prop.amenities?.slice(0, 4).map(a => (
+                        <Badge key={a} variant="outline" className="border-slate-100 text-[8px] font-black uppercase px-3 py-1 bg-slate-50 text-slate-400">{a}</Badge>
+                      ))}
+                    </div>
+
+                    <div className="flex gap-4 pt-4">
+                      <Button onClick={() => handleEscrowPayment(prop)} className="flex-1 rounded-2xl h-14 font-black text-xs uppercase bg-slate-900 shadow-xl hover:bg-primary transition-all">
+                        BOOK HUB
+                      </Button>
+                      <Button variant="outline" size="icon" onClick={() => setChecklist(p => [...p, prop])} className="h-14 w-14 rounded-2xl border-slate-200">
+                        <ClipboardCheck className="h-6 w-6" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </main>
       <Navbar />
     </div>

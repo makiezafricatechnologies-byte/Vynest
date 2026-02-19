@@ -14,21 +14,23 @@
         "pointsBalance": { "type": "number" },
         "walletBalance": { "type": "number" },
         "institution": { "type": "string" },
-        "isVerified": { "type": "boolean" }
+        "isVerified": { "type": "boolean" },
+        "inboxLockEnabled": { "type": "boolean" }
       }
     },
-    "Landlord": {
-      "title": "Landlord",
+    "Institution": {
+      "title": "Institution",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
-        "email": { "type": "string" },
-        "phone": { "type": "string" },
-        "role": { "type": "string", "default": "landlord" },
-        "isVerified": { "type": "boolean" },
-        "institutionPartner": { "type": "string" },
-        "payoutDetails": { "type": "object" }
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        }
       }
     },
     "Property": {
@@ -38,8 +40,12 @@
         "id": { "type": "string" },
         "landlordId": { "type": "string" },
         "title": { "type": "string" },
+        "institutionPartner": { "type": "string" },
         "description": { "type": "string" },
         "price": { "type": "number" },
+        "deposit": { "type": "number" },
+        "roomType": { "type": "string", "enum": ["bedsitter", "single", "one_bedroom", "shared"] },
+        "amenities": { "type": "array", "items": { "type": "string" } },
         "location": {
           "type": "object",
           "properties": {
@@ -48,9 +54,13 @@
             "address": { "type": "string" }
           }
         },
-        "amenities": { "type": "array", "items": { "type": "string" } },
+        "rules": { "type": "array", "items": { "type": "string" } },
+        "customRules": { "type": "string" },
         "images": { "type": "array", "items": { "type": "string" } },
-        "verificationStatus": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "verificationVideo": { "type": "string" },
+        "signingPolicyUrl": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["pending", "institution_approved", "verified", "rejected"] },
+        "isPromoted": { "type": "boolean" },
         "availability": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
@@ -64,7 +74,7 @@
         "studentId": { "type": "string" },
         "landlordId": { "type": "string" },
         "depositAmount": { "type": "number" },
-        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled", "completed"] },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled", "completed", "escrow_locked"] },
         "createdAt": { "type": "string", "format": "date-time" }
       }
     }
@@ -75,24 +85,24 @@
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}",
+        "path": "/students/{userId}",
         "definition": {
           "entityName": "Student",
-          "description": "Unified user document for role-based access."
+          "description": "Unified user document."
         }
       },
       {
         "path": "/properties/{propertyId}",
         "definition": {
           "entityName": "Property",
-          "description": "Housing listings managed by landlords."
+          "description": "Asset listings."
         }
       },
       {
-        "path": "/bookings/{bookingId}",
+        "path": "/institutions/{instId}",
         "definition": {
-          "entityName": "Booking",
-          "description": "Reservation records between students and landlords."
+          "entityName": "Institution",
+          "description": "Campus nodes for distance telemetry."
         }
       }
     ]

@@ -12,7 +12,7 @@ service cloud.firestore {
     }
 
     function isLandlord() {
-      return isSignedIn() && (getUserData().role == 'landlord' || getUserData().isLandlord == true);
+      return isSignedIn() && (getUserData().role == 'landlord');
     }
 
     match /students/{userId} {
@@ -21,9 +21,14 @@ service cloud.firestore {
     }
 
     match /properties/{propertyId} {
-      allow read: if isSignedIn();
+      // Students can read verified properties
+      allow read: if isSignedIn() && (resource.data.verificationStatus == 'verified' || resource.data.landlordId == request.auth.uid);
       allow create: if isLandlord();
       allow update, delete: if isLandlord() && resource.data.landlordId == request.auth.uid;
+    }
+
+    match /institutions/{instId} {
+      allow read: if isSignedIn();
     }
 
     match /bookings/{bookingId} {
