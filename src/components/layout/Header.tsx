@@ -1,18 +1,38 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Search, User as UserIcon, Bell } from "lucide-react";
+import { 
+  Search, 
+  User as UserIcon, 
+  Bell, 
+  Settings, 
+  ShieldCheck, 
+  LogOut, 
+  LayoutDashboard, 
+  Fingerprint,
+  ChevronDown
+} from "lucide-react";
 import Link from "next/link";
-import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { useUser, useFirestore, useDoc, useMemoFirebase, useAuth } from "@/firebase";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { doc } from "firebase/firestore";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { signOut } from "firebase/auth";
 
 export function Header() {
   const { user } = useUser();
+  const auth = useAuth();
   const db = useFirestore();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
@@ -28,6 +48,11 @@ export function Header() {
     if (searchQuery.trim()) {
       router.push(`/shopping?search=${encodeURIComponent(searchQuery.trim())}`);
     }
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push("/");
   };
 
   return (
@@ -64,20 +89,74 @@ export function Header() {
           </Button>
 
           {user ? (
-            <Link href="/dashboard" className="flex items-center gap-2 group">
-              <div className="hidden xl:flex flex-col text-right">
-                <p className="text-[9px] font-black text-slate-900 leading-none">
-                  {studentData?.name?.split(' ')[0] || "Scholar"}
-                </p>
-                <p className="text-[6px] font-black text-primary uppercase mt-0.5">SYNCED</p>
-              </div>
-              <Avatar className="h-9 w-9 border border-white shadow-sm ring-1 ring-slate-100 group-hover:ring-primary/20 transition-all">
-                <AvatarImage src={studentData?.avatarUrl || ""} className="object-cover" />
-                <AvatarFallback className="bg-primary/5 text-primary font-black text-[10px]">
-                  {studentData?.name?.[0] || "S"}
-                </AvatarFallback>
-              </Avatar>
-            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-2 group focus:outline-none bg-slate-50 hover:bg-slate-100 p-1.5 pr-3 rounded-full transition-all border border-slate-100">
+                  <Avatar className="h-7 w-7 border border-white shadow-sm ring-1 ring-slate-100 transition-all">
+                    <AvatarImage src={studentData?.avatarUrl || ""} className="object-cover" />
+                    <AvatarFallback className="bg-primary/5 text-primary font-black text-[8px]">
+                      {studentData?.name?.[0] || "S"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="hidden xl:flex flex-col text-left">
+                    <p className="text-[9px] font-black text-slate-900 leading-none">
+                      {studentData?.name?.split(' ')[0] || "Scholar"}
+                    </p>
+                    <p className="text-[6px] font-black text-primary uppercase mt-0.5">SYNCED</p>
+                  </div>
+                  <ChevronDown className="h-3 w-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 border-none shadow-2xl bg-white/95 backdrop-blur-xl">
+                <DropdownMenuLabel className="px-4 py-3">
+                  <div className="flex flex-col gap-1">
+                    <p className="text-xs font-black uppercase tracking-tight text-slate-900">@{studentData?.username || "scholar_node"}</p>
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{studentData?.name}</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-slate-100 mx-2" />
+                
+                <DropdownMenuItem asChild className="rounded-xl focus:bg-slate-50 cursor-pointer py-3 px-4">
+                  <Link href="/dashboard" className="flex items-center gap-3">
+                    <LayoutDashboard className="h-4 w-4 text-slate-400" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-700">Dashboard Hub</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild className="rounded-xl focus:bg-slate-50 cursor-pointer py-3 px-4">
+                  <Link href="/profile" className="flex items-center gap-3">
+                    <UserIcon className="h-4 w-4 text-primary" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-700">Identity Sync</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild className="rounded-xl focus:bg-slate-50 cursor-pointer py-3 px-4">
+                  <Link href="/profile" className="flex items-center gap-3">
+                    <Settings className="h-4 w-4 text-slate-400" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-700">Account Nodes</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild className="rounded-xl focus:bg-slate-50 cursor-pointer py-3 px-4">
+                  <Link href="/profile" className="flex items-center gap-3">
+                    <Fingerprint className="h-4 w-4 text-amber-500" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-700">Security Ledger</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator className="bg-slate-100 mx-2" />
+                
+                <DropdownMenuItem 
+                  onClick={handleLogout}
+                  className="rounded-xl focus:bg-rose-50 cursor-pointer py-3 px-4 text-rose-600 focus:text-rose-700"
+                >
+                  <div className="flex items-center gap-3">
+                    <LogOut className="h-4 w-4" />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Terminate Session</span>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <Link href="/auth">
               <Button size="icon" className="h-9 w-9 rounded-full bg-slate-900 text-white shadow-lg hover:bg-primary transition-all">
