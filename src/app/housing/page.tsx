@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { 
   Search, MapPin, Star, Wifi, Shield, SlidersHorizontal, 
   ClipboardCheck, Trash2, Zap, GraduationCap, Navigation,
-  Clock, CheckCircle2, Video, Loader2
+  Clock, CheckCircle2, Video, Loader2, ShieldCheck
 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
