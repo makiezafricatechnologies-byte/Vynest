@@ -5,11 +5,11 @@ import { Search, User as UserIcon, Bell, MapPin, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { doc } from "firebase/firestore";
 import { Logo } from "@/components/brand/Logo";
+import { cn } from "@/lib/utils";
 
 export function Header() {
   const { user } = useUser();
@@ -41,7 +41,7 @@ export function Header() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      router.push(`/shopping?search=${encodeURIComponent(searchQuery)}`);
+      router.push(`/shopping?search=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -49,7 +49,7 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b h-20 flex items-center shadow-sm font-body">
       <div className="max-w-screen-2xl mx-auto px-6 w-full flex items-center justify-between gap-4 md:gap-8">
         
-        {/* Left Section: Search or GPS (Adaptive) */}
+        {/* Left Section: Active Search Node */}
         <div className="flex-1 hidden md:block">
           <form onSubmit={handleSearch} className="relative group max-w-sm">
             <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
@@ -62,18 +62,18 @@ export function Header() {
           </form>
         </div>
 
-        {/* Center: Brand Identity (Small & Forever) */}
+        {/* Center: Brand Anchor */}
         <Link href="/" className="flex flex-col items-center group">
           <Logo size="sm" className="group-hover:scale-110 transition-all duration-500" />
           <div className="mt-1 flex flex-col items-center">
-            <span className="font-headline font-black text-[12px] tracking-tight text-slate-900 uppercase leading-none">VYNESTO</span>
-            <span className="text-[6px] font-black text-primary uppercase tracking-[0.4em] mt-0.5">EST 2026</span>
+            <span className="font-headline font-black text-[10px] tracking-tight text-slate-900 uppercase leading-none">VYNESTO</span>
+            <span className="text-[5px] font-black text-primary uppercase tracking-[0.4em] mt-0.5">EST 2026</span>
           </div>
         </Link>
 
-        {/* Right Section: Status & Scholar Profile */}
+        {/* Right Section: Scholar Status */}
         <div className="flex-1 flex items-center justify-end gap-3 md:gap-6">
-          {/* Live GPS Lock (Smart Indicator) */}
+          {/* Live GPS Lock */}
           <div className="hidden sm:flex items-center gap-3 bg-slate-50 border border-slate-100 px-4 py-2 rounded-xl shadow-sm">
             {isLocating ? (
               <Loader2 className="h-3 w-3 animate-spin text-primary" />
@@ -112,10 +112,9 @@ export function Header() {
             </Link>
           ) : (
             <Link href="/auth">
-              <Button className="rounded-xl h-10 px-6 font-black bg-slate-900 text-white flex gap-2 shadow-xl hover:bg-primary transition-all text-xs">
-                <UserIcon className="h-4 w-4" />
-                Initialize Hub
-              </Button>
+              <div className="h-12 w-12 rounded-full bg-slate-100 border-2 border-slate-50 flex items-center justify-center hover:bg-primary/10 transition-colors shadow-sm">
+                <UserIcon className="h-6 w-6 text-slate-400" />
+              </div>
             </Link>
           )}
         </div>
