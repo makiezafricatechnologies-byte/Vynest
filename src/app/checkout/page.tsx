@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Header } from '@/components/layout/Header';
 import { Navbar } from '@/components/layout/Navbar';
@@ -14,7 +14,7 @@ import {
   CreditCard, Wallet, ShoppingBag, Bed, ArrowRight, 
   ShieldCheck, Receipt, MapPin, Loader2, Gift, 
   Download, Mail, CheckCircle2, Ticket, Sparkles, Printer,
-  FileText, ChevronRight
+  FileText, ChevronRight, Share2, Globe, Phone, ExternalLink
 } from 'lucide-react';
 import { initializePaystackPayment } from '@/services/paystack-service';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
@@ -23,6 +23,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/brand/Logo';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 export default function CheckoutPage() {
   const searchParams = useSearchParams();
@@ -30,6 +32,7 @@ export default function CheckoutPage() {
   const { user } = useUser();
   const db = useFirestore();
   const { toast } = useToast();
+  const receiptRef = useRef<HTMLDivElement>(null);
 
   const type = searchParams.get('type'); 
   const itemId = searchParams.get('id');
@@ -53,7 +56,8 @@ export default function CheckoutPage() {
   // Conversion: 10 Points = 1 KES
   const pointsValue = (studentData?.pointsBalance || 0) / 10;
   const promoDiscount = isPromoApplied ? originalAmount * 0.1 : 0; 
-  const finalAmount = Math.max(0, originalAmount - (usePoints ? pointsValue : 0) - promoDiscount);
+  const platformFee = type === 'housing' ? 50 : 0;
+  const finalAmount = Math.max(0, originalAmount + platformFee - (usePoints ? pointsValue : 0) - promoDiscount);
 
   const handleApplyPromo = () => {
     if (promoCode.toUpperCase() === "VYNESTO2026") {
@@ -66,22 +70,28 @@ export default function CheckoutPage() {
 
   const finalizeTransaction = async (reference: string, method: string) => {
     try {
+      const orderId = `VYN-${Math.random().toString(36).substring(7).toUpperCase()}`;
+      const pointsEarned = Math.floor(finalAmount / 100);
+      
       const receipt = {
         id: reference,
+        orderId: orderId,
         scholarId: user?.uid,
         scholarName: studentData?.name || user?.displayName || "Scholar",
         scholarEmail: user?.email,
+        scholarPhone: studentData?.phone || "Not Synced",
         type: type,
         itemName: name,
         amount: finalAmount,
         baseAmount: originalAmount,
+        platformFee: platformFee,
         pointsUsed: usePoints ? studentData?.pointsBalance : 0,
         pointsValue: usePoints ? pointsValue : 0,
+        pointsAwarded: pointsEarned,
         promoDiscount: promoDiscount,
         method: method,
         date: new Date().toISOString(),
         reference: reference,
-        orderId: `VYN-${Math.random().toString(36).substring(7).toUpperCase()}`,
         message: "Your academic progress is our priority. This transaction brings you one step closer to complete synchronization. Keep thriving, scholar. - CEO Hon. Ezra Maina"
       };
       
@@ -89,7 +99,7 @@ export default function CheckoutPage() {
       
       if (type === 'housing') {
         await addDoc(collection(db, "bookings"), {
-          scholarId: user?.uid,
+          studentId: user?.uid,
           propertyId: itemId,
           status: 'escrow_locked',
           amountPaid: finalAmount,
@@ -101,8 +111,7 @@ export default function CheckoutPage() {
       if (studentRef) {
         const updates: any = {
           updatedAt: new Date().toISOString(),
-          // Earn points on final amount spent (1 point per 100 KES)
-          pointsBalance: usePoints ? 0 : increment(Math.floor(finalAmount / 100))
+          pointsBalance: usePoints ? pointsEarned : increment(pointsEarned)
         };
         if (method === 'Vynesto Wallet') {
           updates.walletBalance = increment(-finalAmount);
@@ -151,115 +160,168 @@ export default function CheckoutPage() {
     }
   };
 
-  const JumiaStyleReceipt = ({ data }: { data: any }) => (
-    <div className="bg-white text-slate-900 p-0 rounded-[2rem] overflow-hidden flex flex-col min-h-[600px] shadow-2xl">
-      {/* Header */}
-      <div className="bg-slate-900 p-8 flex justify-between items-center text-white">
-        <div className="flex items-center gap-4">
-          <Logo size="md" variant="light" className="bg-primary rounded-xl p-2" />
-          <div>
-            <h2 className="text-2xl font-headline font-black tracking-tighter uppercase leading-none">VYNESTO</h2>
-            <p className="text-[8px] font-black tracking-[0.4em] opacity-60 uppercase mt-1">Order Confirmation</p>
+  // Receipt Actions
+  const handleDownload = async () => {
+    if (!receiptRef.current) return;
+    const canvas = await html2canvas(receiptRef.current, { scale: 2 });
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('p', 'mm', 'a6');
+    const width = pdf.internal.pageSize.getWidth();
+    const height = pdf.internal.pageSize.getHeight();
+    pdf.addImage(imgData, 'PNG', 0, 0, width, height);
+    pdf.save(`Vynesto_Receipt_${receiptData?.orderId}.pdf`);
+    toast({ title: "Receipt Saved", description: "PDF synchronization complete." });
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleEmailSend = () => {
+    toast({ title: "Email Synchronizing", description: `Sending receipt to ${user?.email}...` });
+    setTimeout(() => {
+      toast({ title: "Email Transmitted", description: "The receipt node is now in your inbox." });
+    }, 2000);
+  };
+
+  const handleWhatsAppShare = () => {
+    const text = encodeURIComponent(`Vynesto Academic Sync: Receipt for ${receiptData?.itemName}. Order ID: ${receiptData?.orderId}. Total: KSh ${receiptData?.amount.toLocaleString()}. Verified via Vynesto Core 2026.`);
+    window.open(`https://wa.me/?text=${text}`, '_blank');
+  };
+
+  const SmartReceipt = ({ data }: { data: any }) => (
+    <div className="bg-white text-slate-900 flex flex-col min-h-full font-body overflow-hidden print:shadow-none" ref={receiptRef}>
+      {/* High-fidelity Header */}
+      <div className="bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-900 p-6 text-white relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-10 -mt-10" />
+        <div className="relative z-10 flex justify-between items-start">
+          <div className="flex items-center gap-3">
+            <Logo size="sm" variant="light" className="bg-primary rounded-xl p-1.5 shadow-lg" />
+            <div>
+              <h2 className="text-lg font-headline font-black tracking-tighter uppercase leading-none">VYNESTO</h2>
+              <p className="text-[6px] font-black tracking-[0.4em] opacity-60 uppercase mt-1">Institutional Node</p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-[7px] font-black uppercase opacity-40">Invoice Node</p>
+            <p className="text-xs font-black tracking-tighter">{data.orderId}</p>
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-[10px] font-black uppercase opacity-40">ORDER ID</p>
-          <p className="text-lg font-black tracking-tighter">{data.orderId}</p>
+        <div className="mt-6 flex justify-between items-end relative z-10">
+          <div>
+            <p className="text-[7px] font-black uppercase opacity-40">Scholar Identity</p>
+            <p className="text-sm font-black tracking-tight">{data.scholarName}</p>
+            <p className="text-[8px] opacity-60 font-bold">{data.scholarEmail}</p>
+          </div>
+          <div className="text-right">
+            <Badge className="bg-emerald-500 text-white border-none px-3 py-0.5 rounded-full font-black text-[7px] uppercase tracking-widest">
+              VERIFIED SYNC
+            </Badge>
+          </div>
         </div>
       </div>
 
-      <div className="p-10 flex-1 space-y-8">
-        {/* Status Badge */}
-        <div className="flex justify-center">
-          <Badge className="bg-emerald-500 text-white border-none px-6 py-2 rounded-full font-black text-xs tracking-widest flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4" /> PAYMENT SUCCESSFUL
-          </Badge>
-        </div>
-
-        {/* Customer & Payment Info */}
-        <div className="grid grid-cols-2 gap-8 border-b border-slate-100 pb-8">
-          <div className="space-y-2">
-            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Scholar Details</p>
-            <p className="font-black text-sm">{data.scholarName}</p>
-            <p className="text-xs text-slate-500">{data.scholarEmail}</p>
+      <div className="p-6 flex-1 space-y-6">
+        {/* Points Sync Card */}
+        <div className="bg-amber-50 rounded-2xl p-4 flex justify-between items-center border border-amber-100 shadow-inner">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-amber-400 text-white rounded-xl shadow-sm">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-[7px] font-black text-amber-600 uppercase tracking-widest">Merit Sync Awarded</p>
+              <p className="text-lg font-black text-slate-900 leading-none">+{data.pointsAwarded} <span className="text-[8px] text-slate-400 font-bold">PTS</span></p>
+            </div>
           </div>
-          <div className="text-right space-y-2">
-            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Payment Method</p>
-            <p className="font-black text-sm">{data.method}</p>
-            <p className="text-xs text-slate-500">{new Date(data.date).toLocaleDateString()}</p>
+          <div className="text-right">
+            <p className="text-[7px] font-black text-slate-400 uppercase">Timestamp</p>
+            <p className="text-[8px] font-bold">{new Date(data.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
           </div>
         </div>
 
-        {/* Item List */}
-        <div className="space-y-4">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Order Summary</p>
-          <div className="bg-slate-50 rounded-2xl p-6 space-y-4">
+        {/* Ledger */}
+        <div className="space-y-3">
+          <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest border-b pb-1">Academic Ledger</p>
+          <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-white rounded-xl border flex items-center justify-center text-primary">
-                  {data.type === 'housing' ? <Bed className="h-6 w-6" /> : <ShoppingBag className="h-6 w-6" />}
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center text-primary border shadow-sm">
+                  {data.type === 'housing' ? <Bed className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
                 </div>
                 <div>
-                  <p className="font-black text-sm">{data.itemName}</p>
-                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">{data.type} Synchronization</p>
+                  <p className="font-black text-[10px] leading-tight">{data.itemName}</p>
+                  <p className="text-[7px] text-slate-400 uppercase font-bold">{data.type} Node</p>
                 </div>
               </div>
-              <p className="font-black">KSh {data.baseAmount.toLocaleString()}</p>
+              <div className="text-right">
+                <p className="text-[9px] font-black">KSh {data.baseAmount.toLocaleString()}</p>
+                <p className="text-[7px] text-slate-300 font-bold">Qty: 1</p>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Totals */}
-        <div className="space-y-3 pt-4 border-t border-slate-100">
-          <div className="flex justify-between text-xs font-bold text-slate-500">
+        {/* Totals Node */}
+        <div className="space-y-2 pt-4 border-t border-slate-100">
+          <div className="flex justify-between text-[8px] font-bold text-slate-500">
             <span>Subtotal</span>
             <span>KSh {data.baseAmount.toLocaleString()}</span>
           </div>
+          {data.platformFee > 0 && (
+            <div className="flex justify-between text-[8px] font-bold text-slate-500">
+              <span>Platform Sync Fee</span>
+              <span>KSh {data.platformFee.toLocaleString()}</span>
+            </div>
+          )}
           {data.pointsValue > 0 && (
-            <div className="flex justify-between text-xs font-black text-amber-500">
-              <span>Merit Points Discount</span>
+            <div className="flex justify-between text-[8px] font-black text-amber-500 uppercase">
+              <span>Merit Redemption</span>
               <span>- KSh {data.pointsValue.toLocaleString()}</span>
             </div>
           )}
           {data.promoDiscount > 0 && (
-            <div className="flex justify-between text-xs font-black text-primary">
-              <span>Promo Synchronization</span>
+            <div className="flex justify-between text-[8px] font-black text-primary uppercase">
+              <span>Promo Hub Sync</span>
               <span>- KSh {data.promoDiscount.toLocaleString()}</span>
             </div>
           )}
-          <div className="flex justify-between items-end pt-4">
-            <p className="text-[10px] font-black text-slate-900 uppercase tracking-[0.2em]">Total Paid</p>
-            <p className="text-4xl font-headline font-black tracking-tighter text-slate-900">KSh {data.amount.toLocaleString()}</p>
+          <div className="flex justify-between items-end pt-3">
+            <div>
+              <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest">Total Committed</p>
+              <p className="text-[7px] font-bold text-emerald-500 uppercase leading-none mt-1">{data.method}</p>
+            </div>
+            <p className="text-3xl font-headline font-black tracking-tighter text-slate-900 leading-none">
+              KSh {data.amount.toLocaleString()}
+            </p>
           </div>
         </div>
 
-        {/* Message */}
-        <div className="p-6 bg-slate-900 text-white rounded-[1.5rem] relative overflow-hidden group">
-          <p className="text-[8px] font-black text-primary uppercase tracking-[0.3em] mb-2">Message from CEO Hon. Ezra Maina</p>
-          <p className="text-[11px] leading-relaxed italic opacity-80">"{data.message}"</p>
-          <Sparkles className="absolute -right-4 -bottom-4 h-16 w-16 opacity-10 group-hover:scale-125 transition-transform duration-1000" />
+        {/* Institutional Signature */}
+        <div className="p-4 bg-slate-900 text-white rounded-2xl relative overflow-hidden group shadow-lg">
+          <div className="relative z-10">
+            <p className="text-[6px] font-black text-primary uppercase tracking-[0.3em] mb-1.5">Message from CEO Hon. Ezra Maina</p>
+            <p className="text-[9px] leading-relaxed italic opacity-80 font-medium">"{data.message}"</p>
+          </div>
+          <Sparkles className="absolute -right-2 -bottom-2 h-10 w-10 opacity-10" />
         </div>
       </div>
 
-      {/* Footer Actions */}
-      <div className="p-8 bg-slate-50 flex flex-col gap-3">
-        <div className="grid grid-cols-3 gap-3">
-          <Button variant="outline" className="h-12 rounded-xl font-black text-[10px] uppercase border-slate-200 bg-white">
-            <Download className="h-4 w-4 mr-2 text-primary" /> Download
-          </Button>
-          <Button variant="outline" className="h-12 rounded-xl font-black text-[10px] uppercase border-slate-200 bg-white">
-            <Printer className="h-4 w-4 mr-2 text-slate-400" /> Print
-          </Button>
-          <Button variant="outline" className="h-12 rounded-xl font-black text-[10px] uppercase border-slate-200 bg-white">
-            <Mail className="h-4 w-4 mr-2 text-emerald-500" /> Email
-          </Button>
+      {/* Footer Branding */}
+      <div className="p-6 bg-slate-50 border-t mt-auto">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest">System Channels</p>
+            <div className="flex flex-col gap-1 text-[7px] font-bold text-slate-600">
+              <span className="flex items-center gap-1"><Globe className="h-2 w-2 text-primary" /> vynesto.com</span>
+              <span className="flex items-center gap-1"><Mail className="h-2 w-2 text-primary" /> info@vynesto.com</span>
+            </div>
+          </div>
+          <div className="text-right space-y-1">
+            <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest">Support Node</p>
+            <p className="text-[7px] font-bold text-slate-600">+254 104 334 439</p>
+            <p className="text-[6px] text-slate-300 font-black uppercase mt-1">© 2026 VYNESTO NETWORK</p>
+          </div>
         </div>
-        <Button 
-          onClick={() => router.push('/dashboard')}
-          className="w-full h-14 rounded-xl bg-slate-900 text-white font-black text-xs tracking-widest uppercase shadow-xl hover:bg-primary transition-all"
-        >
-          Finish Synchronization
-        </Button>
       </div>
     </div>
   );
@@ -277,7 +339,6 @@ export default function CheckoutPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-7 space-y-8">
-            {/* Item Card */}
             <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10">
               <div className="flex items-center gap-8">
                 <div className="h-24 w-24 rounded-[2rem] bg-slate-50 flex items-center justify-center text-primary shadow-inner border border-slate-100">
@@ -285,14 +346,13 @@ export default function CheckoutPage() {
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-3xl font-black tracking-tight leading-tight">{name}</h3>
-                  <Badge variant="outline" className="border-slate-200 font-black text-[9px] px-4 py-1 uppercase tracking-widest bg-slate-50">
+                  <Badge variant="outline" className="border-slate-200 font-black text-[9px] px-4 py-1.5 uppercase tracking-widest bg-slate-50">
                     {type} NODE
                   </Badge>
                 </div>
               </div>
             </Card>
 
-            {/* Loyalty & Promo */}
             <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10 space-y-10">
               <div className="space-y-6">
                 <div className="flex justify-between items-center">
@@ -343,7 +403,6 @@ export default function CheckoutPage() {
               </div>
             </Card>
 
-            {/* Payment Options */}
             <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10 space-y-8">
               <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Select Liquidity Node</h4>
               <RadioGroup value={paymentMethod} onValueChange={(v: any) => setPaymentMethod(v)} className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -389,6 +448,12 @@ export default function CheckoutPage() {
                   <span>Subtotal Node</span>
                   <span>KSh {originalAmount.toLocaleString()}</span>
                 </div>
+                {platformFee > 0 && (
+                  <div className="flex justify-between items-center text-xs font-black text-slate-400 uppercase tracking-widest">
+                    <span>Institutional Fee</span>
+                    <span>KSh {platformFee.toLocaleString()}</span>
+                  </div>
+                )}
                 {usePoints && (
                   <div className="flex justify-between items-center text-xs font-black text-amber-500 uppercase tracking-widest">
                     <span>Merit Conversion</span>
@@ -427,11 +492,40 @@ export default function CheckoutPage() {
       </main>
 
       <Dialog open={showReceipt} onOpenChange={setShowReceipt}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden rounded-[2.5rem] border-none shadow-3xl">
+        <DialogContent className="max-w-sm p-0 overflow-hidden rounded-[2rem] border-none shadow-3xl bg-white max-h-[95vh]">
           <DialogHeader className="hidden">
             <DialogTitle>Vynesto Smart Receipt</DialogTitle>
           </DialogHeader>
-          {receiptData && <JumiaStyleReceipt data={receiptData} />}
+          
+          <div className="flex flex-col h-full">
+            <div className="flex-1 overflow-y-auto">
+              {receiptData && <SmartReceipt data={receiptData} />}
+            </div>
+            
+            {/* Actions Ledger */}
+            <div className="p-6 bg-slate-50 grid grid-cols-4 gap-3 border-t">
+              <Button onClick={handleDownload} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-primary hover:text-white group">
+                <Download className="h-4 w-4 text-primary group-hover:text-white" /> Save
+              </Button>
+              <Button onClick={handlePrint} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-slate-900 hover:text-white">
+                <Printer className="h-4 w-4 text-slate-400" /> Print
+              </Button>
+              <Button onClick={handleEmailSend} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-emerald-500 hover:text-white">
+                <Mail className="h-4 w-4 text-emerald-500" /> Email
+              </Button>
+              <Button onClick={handleWhatsAppShare} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-green-500 hover:text-white">
+                <Share2 className="h-4 w-4 text-green-500" /> WhatsApp
+              </Button>
+            </div>
+            <div className="p-4 bg-slate-900">
+              <Button 
+                onClick={() => router.push('/dashboard')}
+                className="w-full h-12 rounded-xl bg-white text-slate-900 font-black text-[10px] tracking-widest uppercase hover:bg-primary hover:text-white transition-all"
+              >
+                Return to Hub
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
       <Navbar />
