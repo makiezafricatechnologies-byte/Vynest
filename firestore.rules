@@ -19,12 +19,29 @@ service cloud.firestore {
     match /posts/{postId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn();
-      allow update: if isSignedIn(); // For likes/comments
+      allow update: if isSignedIn();
       allow delete: if isOwner(resource.data.studentId);
     }
 
+    match /stories/{storyId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isOwner(resource.data.studentId);
+    }
+
+    match /messages/{convId}/chats/{msgId} {
+      allow read: if isSignedIn() && (request.auth.uid == resource.data.senderId || request.auth.uid == resource.data.receiverId);
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.senderId;
+    }
+
+    match /events/{eventId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only admin can write events
+    }
+
     match /emergency_requests/{requestId} {
-      allow read: if isSignedIn(); // Security needs to see these
+      allow read: if isSignedIn();
       allow create: if isSignedIn();
       allow update: if isOwner(resource.data.studentId);
     }
@@ -34,7 +51,6 @@ service cloud.firestore {
       allow create: if isSignedIn();
     }
     
-    // Default deny
     match /{allPaths=**} {
       allow read, write: if false;
     }

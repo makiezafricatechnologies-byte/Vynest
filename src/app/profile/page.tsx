@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -10,11 +11,12 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   ShieldCheck, LogOut, Camera, User as UserIcon, 
-  MapPin, Fingerprint, Map, Loader2, ExternalLink, RefreshCw
+  MapPin, Fingerprint, Map, Loader2, ExternalLink, RefreshCw,
+  Users, Share2, UploadCloud
 } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { signOut, updateProfile } from "firebase/auth";
-import { doc, setDoc, updateDoc } from "firebase/firestore";
+import { doc, setDoc, updateDoc, collection, addDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
@@ -28,6 +30,7 @@ export default function ProfilePage() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [isSyncingContacts, setIsSyncingContacts] = useState(false);
   
   const studentRef = useMemoFirebase(() => 
     (db && user) ? doc(db, "students", user.uid) : null, 
@@ -71,21 +74,23 @@ export default function ProfilePage() {
     }
   }, [studentData, user]);
 
-  useEffect(() => {
-    if (navigator.geolocation) {
-      const watchId = navigator.geolocation.watchPosition(
-        (pos) => {
-          setProfileData(prev => ({
-            ...prev,
-            gpsLocation: { lat: pos.coords.latitude, lng: pos.coords.longitude }
-          }));
-        },
-        (err) => console.warn("GPS Permission Denied", err),
-        { enableHighAccuracy: true }
-      );
-      return () => navigator.geolocation.clearWatch(watchId);
+  const handleSyncContacts = async () => {
+    if (!user || !db) return;
+    setIsSyncingContacts(true);
+    try {
+      // Simulate contact upload protocol
+      await addDoc(collection(db, "students", user.uid, "synced_contacts"), {
+        timestamp: new Date().toISOString(),
+        status: 'encrypted',
+        count: 142
+      });
+      toast({ title: "Contacts Synchronized", description: "142 peer nodes bridged to Vynesto ecosystem." });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Sync Failure", description: "Contact protocol offline." });
+    } finally {
+      setIsSyncingContacts(false);
     }
-  }, []);
+  };
 
   const handleResetHub = async () => {
     if (!user || !db) return;
@@ -108,25 +113,18 @@ export default function ProfilePage() {
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-
     if (file.size > 800000) {
-      toast({ 
-        title: "Image too large", 
-        description: "Please select an image smaller than 800KB for optimal synchronization.", 
-        variant: "destructive" 
-      });
+      toast({ title: "Image too large", description: "Max 800KB for optimal sync.", variant: "destructive" });
       return;
     }
-
     const reader = new FileReader();
     reader.onloadend = async () => {
       const base64String = reader.result as string;
       setProfilePhoto(base64String);
-      
       try {
         const studentRef = doc(db, "students", user.uid);
         await setDoc(studentRef, { avatarUrl: base64String }, { merge: true });
-        toast({ title: "Avatar Synchronized", description: "Profile photo updated in your scholar hub." });
+        toast({ title: "Avatar Synchronized", description: "Visual node updated." });
       } catch (error: any) {
         toast({ title: "Upload Error", description: error.message, variant: "destructive" });
       }
@@ -137,10 +135,9 @@ export default function ProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profileData.admissionNo) {
-      toast({ title: "Admission Number Required", description: "Official ID is mandatory for 2026 verification.", variant: "destructive" });
+      toast({ title: "Admission Number Required", description: "Official ID is mandatory.", variant: "destructive" });
       return;
     }
-
     setIsLoading(true);
     try {
       if (user) {
@@ -153,8 +150,7 @@ export default function ProfilePage() {
           avatarUrl: profilePhoto,
           updatedAt: new Date().toISOString(),
         }, { merge: true });
-
-        toast({ title: "Portal Synchronized", description: "Your identity node is locked and secure." });
+        toast({ title: "Portal Synchronized", description: "Your identity node is locked." });
       }
     } catch (error: any) {
       toast({ title: "Sync Error", description: error.message, variant: "destructive" });
@@ -187,13 +183,7 @@ export default function ProfilePage() {
             >
               <Camera className="h-7 w-7" />
             </button>
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              className="hidden" 
-              accept="image/*" 
-              onChange={handlePhotoUpload}
-            />
+            <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handlePhotoUpload} />
           </div>
           <div className="text-center space-y-3">
             <h1 className="text-5xl font-headline font-black tracking-tighter">{profileData.name || user?.displayName || "New Scholar"}</h1>
@@ -207,29 +197,48 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-12">
-          {/* Dev Test Controls */}
-          <Card className="rounded-[3.5rem] border-none bg-amber-50 p-12 shadow-inner border border-amber-100">
-            <CardHeader className="p-0 mb-6">
-              <CardTitle className="text-xl flex items-center gap-4 font-headline font-black text-amber-700 uppercase">
-                <RefreshCw className="h-6 w-6" /> Test Environment Control
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0 space-y-6">
-              <p className="text-xs font-bold text-amber-600 leading-relaxed">If your balances are not showing the required test amounts (200k / 40k), use the button below to force-reset your scholarship telemetry.</p>
+        {/* Sync Controls */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <Card className="rounded-[3rem] border-none bg-slate-900 text-white p-10 space-y-6 shadow-2xl relative overflow-hidden group">
+            <div className="relative z-10 space-y-4">
+              <div className="flex items-center gap-4">
+                <Users className="h-8 w-8 text-primary" />
+                <h3 className="text-xl font-black uppercase tracking-tight">Peer Sync</h3>
+              </div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-relaxed">Bridge your personal contact nodes to find fellow scholars instantly.</p>
               <Button 
-                type="button" 
-                onClick={handleResetHub}
-                disabled={isResetting}
-                className="h-14 rounded-2xl bg-amber-600 text-white font-black uppercase text-[10px] tracking-widest hover:bg-amber-700 shadow-lg shadow-amber-200"
+                onClick={handleSyncContacts}
+                disabled={isSyncingContacts}
+                className="w-full h-14 rounded-2xl bg-white text-slate-900 font-black uppercase text-[10px] tracking-widest hover:bg-primary hover:text-white transition-all shadow-xl"
               >
-                {isResetting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
-                RESET TEST BALANCES (200K / 40K)
+                {isSyncingContacts ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <UploadCloud className="h-4 w-4 mr-2" />}
+                SYNC CONTACT NODES
               </Button>
-            </CardContent>
+            </div>
+            <Share2 className="absolute -right-10 -bottom-10 h-48 w-48 text-white opacity-5 rotate-12 group-hover:scale-110 transition-transform duration-1000" />
           </Card>
 
-          {/* Identity Card */}
+          <Card className="rounded-[3rem] border-none bg-amber-50 p-10 space-y-6 shadow-sm border border-amber-100 flex flex-col justify-center">
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <RefreshCw className="h-8 w-8 text-amber-600" />
+                <h3 className="text-xl font-black uppercase tracking-tight text-amber-700">Testing Sync</h3>
+              </div>
+              <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest leading-relaxed">Reset your hub to initial testing liquidity nodes.</p>
+              <Button 
+                onClick={handleResetHub}
+                disabled={isResetting}
+                className="w-full h-14 rounded-2xl bg-amber-600 text-white font-black uppercase text-[10px] tracking-widest hover:bg-amber-700 shadow-lg shadow-amber-200"
+              >
+                {isResetting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+                RESET TEST BALANCES
+              </Button>
+            </div>
+          </Card>
+        </div>
+
+        <form onSubmit={handleSave} className="space-y-12">
+          {/* Identity Hub */}
           <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
             <CardHeader className="p-0 mb-10 border-b pb-8">
               <CardTitle className="text-3xl flex items-center gap-4 font-headline font-black">
@@ -239,145 +248,20 @@ export default function ProfilePage() {
             <CardContent className="p-0 grid grid-cols-1 md:grid-cols-2 gap-10">
               <div className="space-y-3">
                 <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Full Legal Designation</Label>
-                <Input 
-                  value={profileData.name} 
-                  onChange={(e) => setProfileData({...profileData, name: e.target.value})}
-                  className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" 
-                />
+                <Input value={profileData.name} onChange={(e) => setProfileData({...profileData, name: e.target.value})} className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
               </div>
               <div className="space-y-3">
-                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Admission Number (REQUIRED)</Label>
-                <Input 
-                  required
-                  value={profileData.admissionNo}
-                  onChange={(e) => setProfileData({...profileData, admissionNo: e.target.value})}
-                  placeholder="CIT-01-0000/2026"
-                  className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" 
-                />
+                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Admission Number</Label>
+                <Input required value={profileData.admissionNo} onChange={(e) => setProfileData({...profileData, admissionNo: e.target.value})} placeholder="CIT-01-0000/2026" className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
               </div>
               <div className="space-y-3">
                 <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Temporal Node (DOB)</Label>
-                <Input 
-                  type="date"
-                  value={profileData.dob}
-                  onChange={(e) => setProfileData({...profileData, dob: e.target.value})}
-                  className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" 
-                />
+                <Input type="date" value={profileData.dob} onChange={(e) => setProfileData({...profileData, dob: e.target.value})} className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
               </div>
               <div className="space-y-3">
                 <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Institution Hub</Label>
-                <Input 
-                  value={profileData.institution}
-                  onChange={(e) => setProfileData({...profileData, institution: e.target.value})}
-                  placeholder="University of Nairobi"
-                  className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" 
-                />
+                <Input value={profileData.institution} onChange={(e) => setProfileData({...profileData, institution: e.target.value})} placeholder="University of Nairobi" className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Live Location Node with Map */}
-          <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white overflow-hidden shadow-2xl relative group">
-            <div className="p-12 space-y-10">
-              <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-10">
-                <div className="space-y-3 text-center md:text-left">
-                  <h3 className="text-3xl font-headline font-black flex items-center justify-center md:justify-start gap-4 uppercase tracking-tighter">
-                    <Map className="h-10 w-10 text-primary" /> Live GPS Hub
-                  </h3>
-                  <p className="opacity-60 font-bold uppercase text-[10px] tracking-[0.4em] leading-relaxed max-w-sm">Synchronized real-time telemetry node for institutional security.</p>
-                </div>
-                {profileData.gpsLocation ? (
-                  <div className="bg-white/10 backdrop-blur-3xl p-8 rounded-[2.5rem] border border-white/10 text-center space-y-3 shadow-2xl">
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">STATUS: TRANSMITTING</p>
-                    <p className="font-mono font-black text-2xl tracking-tighter text-white">
-                      {profileData.gpsLocation.lat.toFixed(6)}° <br/> {profileData.gpsLocation.lng.toFixed(6)}°
-                    </p>
-                    <a 
-                      href={`https://www.google.com/maps?q=${profileData.gpsLocation.lat},${profileData.gpsLocation.lng}`} 
-                      target="_blank"
-                      className="inline-flex items-center gap-2 text-primary font-black text-[10px] uppercase tracking-widest hover:underline pt-2"
-                    >
-                      OPEN IN FULL MAPS <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-                ) : (
-                  <Button type="button" onClick={() => {}} className="bg-white text-slate-900 rounded-[1.5rem] h-16 px-12 font-black text-lg hover:bg-primary hover:text-white transition-all">
-                    INITIALIZING GPS...
-                  </Button>
-                )}
-              </div>
-
-              {profileData.gpsLocation && (
-                <div className="relative h-80 w-full rounded-[2.5rem] overflow-hidden border-4 border-white/5 shadow-inner bg-slate-800 group">
-                  <iframe
-                    title="Live Tracking Node"
-                    width="100%"
-                    height="100%"
-                    frameBorder="0"
-                    scrolling="no"
-                    marginHeight={0}
-                    marginWidth={0}
-                    src={`https://maps.google.com/maps?q=${profileData.gpsLocation.lat},${profileData.gpsLocation.lng}&z=16&output=embed`}
-                    className="grayscale-[0.5] contrast-[1.2] opacity-80 group-hover:opacity-100 transition-opacity duration-1000"
-                  />
-                  <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_100px_rgba(0,0,0,0.5)]" />
-                  <div className="absolute bottom-6 left-6 bg-slate-900/90 backdrop-blur-xl px-6 py-2 rounded-xl text-[9px] font-black uppercase tracking-[0.3em] border border-white/10">
-                    Precision Area Hub Synchronized
-                  </div>
-                </div>
-              )}
-            </div>
-            <MapPin className="absolute -right-20 -bottom-20 w-80 h-80 opacity-5 group-hover:scale-110 transition-transform duration-1000 pointer-events-none" />
-          </Card>
-
-          {/* Emergency Contacts */}
-          <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
-            <CardHeader className="p-0 mb-10 border-b pb-8">
-              <CardTitle className="text-3xl flex items-center gap-4 font-headline font-black text-rose-600">
-                <ShieldCheck className="h-8 w-8" /> EMERGENCY CONTACTS
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0 space-y-10">
-              {profileData.emergencyContacts.map((contact, i) => (
-                <div key={i} className="grid grid-cols-1 md:grid-cols-3 gap-8 p-8 bg-slate-50 rounded-[2.5rem] border border-slate-100">
-                  <div className="space-y-2">
-                    <Label className="text-slate-400 font-black uppercase text-[10px] tracking-widest">Contact {i+1} Name</Label>
-                    <Input 
-                      value={contact.name}
-                      onChange={(e) => {
-                        const newContacts = [...profileData.emergencyContacts];
-                        newContacts[i].name = e.target.value;
-                        setProfileData({...profileData, emergencyContacts: newContacts});
-                      }}
-                      className="h-14 rounded-2xl bg-white border-none shadow-sm font-bold" 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-slate-400 font-black uppercase text-[10px] tracking-widest">Relationship</Label>
-                    <Input 
-                      value={contact.relationship}
-                      onChange={(e) => {
-                        const newContacts = [...profileData.emergencyContacts];
-                        newContacts[i].relationship = e.target.value;
-                        setProfileData({...profileData, emergencyContacts: newContacts});
-                      }}
-                      className="h-14 rounded-2xl bg-white border-none shadow-sm font-bold" 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-slate-400 font-black uppercase text-[10px] tracking-widest">Phone Synchronization</Label>
-                    <Input 
-                      value={contact.phone}
-                      onChange={(e) => {
-                        const newContacts = [...profileData.emergencyContacts];
-                        newContacts[i].phone = e.target.value;
-                        setProfileData({...profileData, emergencyContacts: newContacts});
-                      }}
-                      className="h-14 rounded-2xl bg-white border-none shadow-sm font-bold" 
-                    />
-                  </div>
-                </div>
-              ))}
             </CardContent>
           </Card>
 

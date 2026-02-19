@@ -2,7 +2,6 @@
 {
   "entities": {
     "Student": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Student",
       "type": "object",
       "description": "Represents a student user of the Vynesto Student Portal.",
@@ -25,6 +24,17 @@
             "lat": { "type": "number" },
             "lng": { "type": "number" }
           }
+        },
+        "emergencyContacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "relationship": { "type": "string" },
+              "phone": { "type": "string" }
+            }
+          }
         }
       }
     },
@@ -42,34 +52,41 @@
         "timestamp": { "type": "string", "format": "date-time" }
       }
     },
-    "EmergencyRequest": {
-      "title": "Emergency Request",
+    "Story": {
+      "title": "Scholar Story",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "studentId": { "type": "string" },
         "studentName": { "type": "string" },
-        "location": {
-          "type": "object",
-          "properties": {
-            "lat": { "type": "number" },
-            "lng": { "type": "number" }
-          }
-        },
-        "status": { "type": "string", "enum": ["active", "resolved"] },
+        "imageUrl": { "type": "string" },
+        "likes": { "type": "array", "items": { "type": "string" } },
         "timestamp": { "type": "string", "format": "date-time" }
       }
     },
-    "Receipt": {
-      "title": "Transaction Receipt",
+    "Message": {
+      "title": "Private Message",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "scholarId": { "type": "string" },
-        "amount": { "type": "number" },
-        "type": { "type": "string" },
-        "itemName": { "type": "string" },
-        "date": { "type": "string", "format": "date-time" }
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "content": { "type": "string" },
+        "type": { "type": "string", "enum": ["text", "image", "story_reply"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    },
+    "InstitutionEvent": {
+      "title": "Institutional Sync Event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "likes": { "type": "array", "items": { "type": "string" } },
+        "timestamp": { "type": "string", "format": "date-time" }
       }
     }
   },
@@ -93,17 +110,24 @@
         }
       },
       {
-        "path": "/emergency_requests/{requestId}",
+        "path": "/stories/{storyId}",
         "definition": {
-          "entityName": "EmergencyRequest",
-          "description": "Live SOS broadcasts."
+          "entityName": "Story",
+          "description": "24h temporary scholar updates."
         }
       },
       {
-        "path": "/receipts/{receiptId}",
+        "path": "/messages/{conversationId}/chats/{messageId}",
         "definition": {
-          "entityName": "Receipt",
-          "description": "Verified transaction records."
+          "entityName": "Message",
+          "description": "Secure scholar-to-scholar DM nodes."
+        }
+      },
+      {
+        "path": "/events/{eventId}",
+        "definition": {
+          "entityName": "InstitutionEvent",
+          "description": "Official institutional broadcast nodes."
         }
       }
     ]
