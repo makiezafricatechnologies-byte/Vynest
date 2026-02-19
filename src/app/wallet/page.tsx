@@ -29,7 +29,7 @@ export default function WalletPage() {
     (db && user) ? doc(db, "students", user.uid) : null, 
     [db, user]
   );
-  const { data: studentData } = useDoc(studentRef);
+  const { data: studentData, isLoading } = useDoc(studentRef);
 
   const handleTopUp = () => {
     if (!user?.email) return;
@@ -92,10 +92,14 @@ export default function WalletPage() {
               <div className="space-y-10 md:space-y-14">
                 <div className="space-y-3">
                   <p className="text-[10px] md:text-xs font-black opacity-50 uppercase tracking-widest">Verified Loyalty Points</p>
-                  <p className="text-6xl md:text-9xl font-mono font-black tracking-[0.2em] flex items-baseline gap-4 leading-none">
-                    {studentData?.pointsBalance?.toLocaleString() || "0"} 
-                    <span className="text-xl md:text-3xl font-body opacity-40 font-bold uppercase">PTS</span>
-                  </p>
+                  {isLoading ? (
+                    <Loader2 className="h-12 w-12 animate-spin text-amber-400" />
+                  ) : (
+                    <p className="text-6xl md:text-9xl font-mono font-black tracking-[0.2em] flex items-baseline gap-4 leading-none">
+                      {studentData?.pointsBalance?.toLocaleString() || "0"} 
+                      <span className="text-xl md:text-3xl font-body opacity-40 font-bold uppercase">PTS</span>
+                    </p>
+                  )}
                 </div>
                 <div className="flex justify-between items-end">
                   <div className="space-y-2 md:space-y-4">
@@ -128,9 +132,11 @@ export default function WalletPage() {
                 <p className="text-slate-500 text-sm md:text-lg font-medium">10 Points = KSh 1. Available Liquidity: <span className="text-primary font-black">KSh {((studentData?.pointsBalance || 0) / 10).toLocaleString()}</span></p>
               </div>
             </div>
-            <Button className="w-full lg:w-auto h-16 md:h-20 rounded-2xl md:rounded-3xl font-black bg-slate-900 px-12 md:px-16 text-white text-lg md:text-xl shadow-2xl hover:bg-primary transition-all group">
-              REDEEM NODES <ArrowRight className="ml-4 h-6 w-6 md:h-8 md:w-8 group-hover:translate-x-2 transition-transform" />
-            </Button>
+            <Link href="/checkout?type=redemption&amount=0&name=Merit%20Redemption">
+              <Button className="w-full lg:w-auto h-16 md:h-20 rounded-2xl md:rounded-3xl font-black bg-slate-900 px-12 md:px-16 text-white text-lg md:text-xl shadow-2xl hover:bg-primary transition-all group">
+                REDEEM NODES <ArrowRight className="ml-4 h-6 w-6 md:h-8 md:w-8 group-hover:translate-x-2 transition-transform" />
+              </Button>
+            </Link>
           </CardContent>
         </Card>
 
@@ -144,9 +150,13 @@ export default function WalletPage() {
                   <Badge className="bg-emerald-50 text-emerald-600 font-black border-none px-6 py-2 uppercase text-[10px] md:text-xs tracking-widest rounded-full">KES SYNC</Badge>
                 </div>
                 <div className="space-y-4">
-                  <p className="text-6xl md:text-9xl font-headline font-black text-slate-900 tracking-tighter leading-none">
-                    KSh {studentData?.walletBalance?.toLocaleString() || "0"}
-                  </p>
+                  {isLoading ? (
+                    <Loader2 className="h-16 w-16 animate-spin text-primary" />
+                  ) : (
+                    <p className="text-6xl md:text-9xl font-headline font-black text-slate-900 tracking-tighter leading-none">
+                      KSh {studentData?.walletBalance?.toLocaleString() || "0"}
+                    </p>
+                  )}
                   <p className="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest ml-2">Verified Institutional Digital Currency</p>
                 </div>
               </div>

@@ -18,7 +18,8 @@ import {
   Star,
   ChevronRight,
   ShieldCheck,
-  Zap
+  Zap,
+  Loader2
 } from "lucide-react";
 import Link from "next/link";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
@@ -32,7 +33,7 @@ export default function Dashboard() {
     (db && user) ? doc(db, "students", user.uid) : null, 
     [db, user]
   );
-  const { data: studentData } = useDoc(studentRef);
+  const { data: studentData, isLoading } = useDoc(studentRef);
 
   return (
     <div className="pb-32 bg-slate-50/50 min-h-screen font-body">
@@ -41,17 +42,24 @@ export default function Dashboard() {
         
         {/* 1. TOP: Financial Synchronization Core */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-10 pt-6">
-          <Card className="bg-slate-900 text-white border-none rounded-[2.5rem] md:rounded-[3.5rem] shadow-2xl overflow-hidden relative group">
-            <CardContent className="p-8 md:p-14 space-y-6 md:space-y-10 relative z-10">
+          <Card className="bg-slate-900 text-white border-none rounded-[2.5rem] md:rounded-[3.5rem] shadow-2xl overflow-hidden relative group min-h-[280px] flex flex-col justify-center">
+            <CardContent className="p-8 md:p-14 space-y-6 md:space-y-8 relative z-10">
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-3 opacity-60">
-                  <Wallet className="h-5 w-5" />
+                  <Wallet className="h-5 w-5 text-primary" />
                   <span className="text-[10px] font-black uppercase tracking-[0.3em]">Liquid Hub Balance</span>
                 </div>
-                <Badge className="bg-primary border-none font-black text-[10px] px-4 py-1">KES</Badge>
+                <Badge className="bg-primary border-none font-black text-[10px] px-4 py-1">KES ACTIVE</Badge>
               </div>
-              <div className="text-5xl md:text-8xl font-headline font-black tracking-tighter">
-                KSh {studentData?.walletBalance?.toLocaleString() || "0"}
+              <div className="space-y-2">
+                {isLoading ? (
+                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                ) : (
+                  <div className="text-6xl md:text-8xl font-headline font-black tracking-tighter leading-none">
+                    KSh {studentData?.walletBalance?.toLocaleString() || "0"}
+                  </div>
+                )}
+                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Verified Digital Liquidity</p>
               </div>
               <Link href="/wallet" className="inline-flex items-center gap-3 text-primary font-black text-xs uppercase tracking-widest hover:gap-5 transition-all">
                 Sync Wallet Node <ArrowRight className="h-4 w-4" />
@@ -62,17 +70,24 @@ export default function Dashboard() {
             </div>
           </Card>
 
-          <Card className="bg-white border-none rounded-[2.5rem] md:rounded-[3.5rem] shadow-sm overflow-hidden relative group border-t-8 border-amber-400">
-            <CardContent className="p-8 md:p-14 space-y-6 md:space-y-10 relative z-10">
+          <Card className="bg-white border-none rounded-[2.5rem] md:rounded-[3.5rem] shadow-sm overflow-hidden relative group border-t-8 border-amber-400 min-h-[280px] flex flex-col justify-center">
+            <CardContent className="p-8 md:p-14 space-y-6 md:space-y-8 relative z-10">
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-3 text-slate-400">
-                  <Trophy className="h-5 w-5" />
+                  <Trophy className="h-5 w-5 text-amber-500" />
                   <span className="text-[10px] font-black uppercase tracking-[0.3em]">Merit Points Sync</span>
                 </div>
-                <Badge className="bg-amber-100 text-amber-700 border-none font-black text-[10px] px-4 py-1">GOLD RANK</Badge>
+                <Badge className="bg-amber-100 text-amber-700 border-none font-black text-[10px] px-4 py-1 uppercase tracking-widest">GOLD STATUS</Badge>
               </div>
-              <div className="text-5xl md:text-8xl font-headline font-black tracking-tighter text-slate-900">
-                {studentData?.pointsBalance?.toLocaleString() || "0"} <span className="text-xl md:text-2xl text-slate-300">pts</span>
+              <div className="space-y-2">
+                {isLoading ? (
+                  <Loader2 className="h-12 w-12 animate-spin text-amber-500" />
+                ) : (
+                  <div className="text-6xl md:text-8xl font-headline font-black tracking-tighter text-slate-900 leading-none">
+                    {studentData?.pointsBalance?.toLocaleString() || "0"} <span className="text-xl md:text-2xl text-slate-300 font-body uppercase">pts</span>
+                  </div>
+                )}
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Institutional Merit Reward Node</p>
               </div>
               <Link href="/rewards" className="inline-flex items-center gap-3 text-amber-500 font-black text-xs uppercase tracking-widest hover:gap-5 transition-all">
                 Redeem Merit Node <ArrowRight className="h-4 w-4" />
@@ -94,7 +109,6 @@ export default function Dashboard() {
              <Badge variant="outline" className="hidden sm:flex border-slate-200 font-black text-[10px] h-10 px-8 bg-white shadow-sm rounded-full">PORTAL ACTIVE</Badge>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12">
-            {/* Main Event */}
             <Card className="lg:col-span-2 rounded-[2.5rem] md:rounded-[4rem] border-none bg-white shadow-sm overflow-hidden flex flex-col md:flex-row hover:shadow-2xl transition-all duration-700">
               <div className="md:w-1/2 relative h-64 md:h-auto">
                 <img src="https://picsum.photos/seed/uonevent/800/800" className="w-full h-full object-cover" alt="Event" />
@@ -114,7 +128,6 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            {/* Deadlines Sidebar */}
             <div className="space-y-8">
               <Card className="rounded-[2.5rem] md:rounded-[4rem] border-none bg-primary text-white p-8 md:p-12 space-y-10 shadow-2xl shadow-primary/20 relative overflow-hidden h-full">
                 <h4 className="font-black text-xl md:text-2xl flex items-center gap-4 tracking-tight"><Clock className="h-6 w-6 text-white/60" /> SYNC DEADLINES</h4>

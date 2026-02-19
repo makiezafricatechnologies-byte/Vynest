@@ -29,9 +29,9 @@ export default function RewardsPage() {
   const { data: studentData, isLoading } = useDoc(studentRef);
 
   const LEADERBOARD = [
-    { rank: 1, name: "Alice Mwangi", points: 4250, avatar: "https://picsum.photos/seed/u1/100/100" },
-    { rank: 2, name: "John Doe", points: 3820, avatar: "https://picsum.photos/seed/u2/100/100" },
-    { rank: 3, name: "Sarah King", points: 3410, avatar: "https://picsum.photos/seed/u3/100/100" },
+    { rank: 1, name: "Alice Mwangi", points: 42500, avatar: "https://picsum.photos/seed/u1/100/100" },
+    { rank: 2, name: "John Doe", points: 38200, avatar: "https://picsum.photos/seed/u2/100/100" },
+    { rank: 3, name: "Sarah King", points: 34100, avatar: "https://picsum.photos/seed/u3/100/100" },
     { 
       rank: 4, 
       name: studentData?.name || user?.displayName || "Scholar", 
@@ -39,7 +39,7 @@ export default function RewardsPage() {
       avatar: studentData?.avatarUrl || user?.photoURL || "https://picsum.photos/seed/u4/100/100", 
       me: true 
     },
-    { rank: 5, name: "Peter Parker", points: 1200, avatar: "https://picsum.photos/seed/u5/100/100" },
+    { rank: 5, name: "Peter Parker", points: 12000, avatar: "https://picsum.photos/seed/u5/100/100" },
   ];
 
   return (
@@ -58,9 +58,9 @@ export default function RewardsPage() {
             {isLoading ? (
               <div className="flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-slate-300" /></div>
             ) : (
-              <h2 className="text-6xl font-headline font-black tracking-tighter text-slate-900">
+              <h2 className="text-6xl md:text-8xl font-headline font-black tracking-tighter text-slate-900 leading-none">
                 {studentData?.pointsBalance?.toLocaleString() || "0"} 
-                <span className="text-2xl text-slate-300 ml-2 font-body">PTS</span>
+                <span className="text-2xl text-slate-300 ml-2 font-body uppercase">pts</span>
               </h2>
             )}
             <p className="text-slate-400 font-black uppercase text-xs tracking-[0.4em]">Verified Merit Balance Node</p>
