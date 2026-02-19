@@ -1,4 +1,3 @@
-
 'use client';
 
 /**
@@ -6,7 +5,20 @@
  * Synchronizes Firestore entries with robust error handling for duplicate prevention.
  */
 
-import { Firestore, collection, addDoc, doc, updateDoc, serverTimestamp, getDocs, query, where, limit } from 'firebase/firestore';
+import { 
+  Firestore, 
+  collection, 
+  addDoc, 
+  doc, 
+  updateDoc, 
+  serverTimestamp, 
+  getDocs, 
+  query, 
+  where, 
+  limit 
+} from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export interface SOSPayload {
   studentId: string;
@@ -19,53 +31,66 @@ export interface SOSPayload {
  * Initializes the SOS record in Firestore. 
  * Checks for existing active requests to prevent 'Document already exists' errors.
  */
-export async function initializeEmergencyRequest(db: Firestore, payload: SOSPayload) {
+export async function initializeEmergencyRequest(db: Firestore, payload: SOSPayload): Promise<string | null> {
   const requestRef = collection(db, 'emergency_requests');
   
   // Prevent duplicate active requests for the same student
-  const activeQuery = query(
-    requestRef, 
-    where('studentId', '==', payload.studentId), 
-    where('status', '==', 'active'),
-    limit(1)
-  );
-  
-  const existingDocs = await getDocs(activeQuery);
-  if (!existingDocs.empty) {
-    return existingDocs.docs[0].id;
-  }
-
-  const docRef = await addDoc(requestRef, {
-    studentId: payload.studentId,
-    studentName: payload.studentName,
-    timestamp: new Date().toISOString(),
-    status: 'active',
-    location: payload.location,
-    priority: 'high',
-    createdAt: serverTimestamp()
-  });
-
-  // Simulated SMS Broadcast
-  const mapsUrl = `https://maps.google.com/?q=${payload.location.lat},${payload.location.lng}`;
-  payload.contacts.forEach(contact => {
-    if (contact.phone) {
-      console.log(`[SOS BROADCAST] TO: ${contact.phone} | MSG: EMERGENCY ALERT: ${payload.studentName} triggered SOS. Live location: ${mapsUrl}`);
+  try {
+    const activeQuery = query(
+      requestRef, 
+      where('studentId', '==', payload.studentId), 
+      where('status', '==', 'active'),
+      limit(1)
+    );
+    
+    const existingDocs = await getDocs(activeQuery);
+    if (!existingDocs.empty) {
+      return existingDocs.docs[0].id;
     }
-  });
 
-  return docRef.id;
+    const data = {
+      studentId: payload.studentId,
+      studentName: payload.studentName,
+      timestamp: new Date().toISOString(),
+      status: 'active',
+      location: payload.location,
+      priority: 'high',
+      createdAt: serverTimestamp()
+    };
+
+    const docRef = await addDoc(requestRef, data);
+    return docRef.id;
+
+  } catch (error: any) {
+    const permissionError = new FirestorePermissionError({
+      path: 'emergency_requests',
+      operation: 'create',
+      requestResourceData: payload,
+    } satisfies SecurityRuleContext);
+    errorEmitter.emit('permission-error', permissionError);
+    return null;
+  }
 }
 
 /**
  * Updates the live location telemetry for real-time tracking.
+ * Uses non-blocking pattern per guidelines.
  */
-export async function updateEmergencyLocation(db: Firestore, requestId: string, location: { lat: number; lng: number }) {
+export function updateEmergencyLocation(db: Firestore, requestId: string, location: { lat: number; lng: number }) {
   if (!requestId) return;
   const docRef = doc(db, 'emergency_requests', requestId);
+  
   updateDoc(docRef, { 
     location,
     updatedAt: serverTimestamp()
-  }).catch(err => console.error("Telemetry update failed:", err));
+  }).catch(async (error) => {
+    const permissionError = new FirestorePermissionError({
+      path: docRef.path,
+      operation: 'update',
+      requestResourceData: { location },
+    } satisfies SecurityRuleContext);
+    errorEmitter.emit('permission-error', permissionError);
+  });
 }
 
 /**

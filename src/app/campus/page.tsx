@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -25,7 +24,6 @@ import { useToast } from "@/hooks/use-toast";
 import { 
   initializeEmergencyRequest, 
   updateEmergencyLocation, 
-  isAndroid, 
   triggerHardwareAlerts,
   stopHardwareAlerts
 } from "@/services/sos-service";
@@ -54,10 +52,7 @@ export default function CampusPage() {
   // Initialize Siren Audio Node
   useEffect(() => {
     if (typeof window !== "undefined") {
-      // Using a very robust siren sound source
-      const siren = new Audio("https://www.soundjay.com/buttons/sounds/beep-01a.mp3"); // Placeholder for high-decibel siren
-      // Note: In a real app, you'd use a longer looping siren. 
-      // This one is compatible and widely supported.
+      const siren = new Audio("https://www.soundjay.com/buttons/sounds/beep-01a.mp3");
       siren.loop = true;
       siren.volume = 1.0;
       audioRef.current = siren;
@@ -117,29 +112,26 @@ export default function CampusPage() {
     isTriggeringRef.current = true;
     setSosState("active");
     
-    // 1. Activate Local Hardware Alarms
     if (audioRef.current) {
-      audioRef.current.play().catch(e => console.warn("Audio blocked by browser node:", e));
+      audioRef.current.play().catch(() => {});
     }
     
     triggerHardwareAlerts();
 
-    // 2. Capture Initial Telemetry & Broadcast
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(async (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setLocation(coords);
 
-        try {
-          const rId = await initializeEmergencyRequest(db, {
-            studentId: user.uid,
-            studentName: studentProfile?.name || user.displayName || "Scholar",
-            location: coords,
-            contacts: studentProfile?.emergencyContacts || []
-          });
-          setRequestId(rId);
+        const rId = await initializeEmergencyRequest(db, {
+          studentId: user.uid,
+          studentName: studentProfile?.name || user.displayName || "Scholar",
+          location: coords,
+          contacts: studentProfile?.emergencyContacts || []
+        });
 
-          // 3. Start 10s Live Telemetry Sync
+        if (rId) {
+          setRequestId(rId);
           trackingIntervalRef.current = setInterval(() => {
             navigator.geolocation.getCurrentPosition((newPos) => {
               const newCoords = { lat: newPos.coords.latitude, lng: newPos.coords.longitude };
@@ -149,9 +141,7 @@ export default function CampusPage() {
           }, 10000);
 
           toast({ title: "SOS BROADCASTING", description: "Institutional security alerted." });
-
-        } catch (err) {
-          console.error("SOS Sync Error:", err);
+        } else {
           isTriggeringRef.current = false;
         }
       }, () => {
@@ -173,7 +163,6 @@ export default function CampusPage() {
       <Header />
       <main className="max-w-4xl mx-auto p-6 space-y-12">
         
-        {/* SOS Pulse Visualizer */}
         <div className="text-center space-y-6 pt-10">
           <div className={`
             inline-flex items-center justify-center p-12 rounded-full border-[12px] transition-all duration-500
@@ -198,7 +187,6 @@ export default function CampusPage() {
           </div>
         </div>
 
-        {/* SOS Action Node */}
         <section className="flex flex-col items-center justify-center py-12">
           {sosState === 'active' ? (
             <div className="space-y-10 flex flex-col items-center">
@@ -243,7 +231,6 @@ export default function CampusPage() {
           )}
         </section>
 
-        {/* Active Emergency Synchronization Data */}
         {sosState === 'active' && (
           <div className="space-y-10 animate-in fade-in slide-in-from-bottom-20 duration-1000 pb-20">
             <Card className="border-none shadow-3xl bg-[#DC2626] text-white rounded-[4rem] overflow-hidden">
@@ -296,7 +283,6 @@ export default function CampusPage() {
           </div>
         )}
 
-        {/* Informational Node Alerts */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
           <Card className="rounded-[3.5rem] border-none bg-white p-12 flex items-center gap-10 shadow-sm border border-slate-50">
             <div className="w-20 h-20 bg-red-50 text-red-600 rounded-3xl flex items-center justify-center shrink-0 shadow-inner">
