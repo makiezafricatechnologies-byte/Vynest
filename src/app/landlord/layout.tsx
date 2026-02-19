@@ -23,21 +23,25 @@ export default function LandlordLayout({ children }: { children: React.ReactNode
   const { data: userData, isLoading: isDataLoading } = useDoc(userRef);
 
   useEffect(() => {
-    // If auth is done loading and no user, go to landlord auth
+    // 1. If auth is done loading and no user, only redirect to auth if NOT already on auth page
     if (!isUserLoading && !user && !pathname.includes('/auth')) {
       router.replace("/landlord/auth");
+      return;
     }
-    // If data is done loading and not a landlord, kick back to student dashboard
-    if (!isUserLoading && !isDataLoading && userData && userData.role !== 'landlord') {
+
+    // 2. If data is done loading and user is NOT a landlord, kick back to student dashboard
+    // CRITICAL: We skip this check if we are on the auth page to allow logout/role switching
+    if (!isUserLoading && !isDataLoading && userData && userData.role !== 'landlord' && !pathname.includes('/auth')) {
       router.replace("/dashboard");
     }
   }, [user, isUserLoading, userData, isDataLoading, router, pathname]);
 
-  // Don't show layout on auth page
+  // Don't show the layout (sidebar/topbar) on the auth page
   if (pathname.includes('/auth')) {
     return <>{children}</>;
   }
 
+  // Handle loading states for the main dashboard
   if (isUserLoading || isDataLoading) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-50 gap-4">
@@ -47,7 +51,8 @@ export default function LandlordLayout({ children }: { children: React.ReactNode
     );
   }
 
-  if (userData && !userData.isVerified) {
+  // Verification Wall: Block access if the landlord isn't verified by Vynesto Admin
+  if (userData && userData.role === 'landlord' && !userData.isVerified) {
     return (
       <div className="min-h-screen bg-slate-50 font-body flex">
         <Sidebar />
