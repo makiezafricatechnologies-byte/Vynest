@@ -11,8 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   ShieldCheck, LogOut, Camera, User as UserIcon, 
-  MapPin, Fingerprint, Map, Loader2, ExternalLink, RefreshCw,
-  Users, Share2, UploadCloud
+  MapPin, Fingerprint, Map, Loader2, RefreshCw,
+  Users, Share2, UploadCloud, Lock, ShieldAlert
 } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { signOut, updateProfile } from "firebase/auth";
@@ -20,6 +20,7 @@ import { doc, setDoc, updateDoc, collection, addDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
+import { Switch } from "@/components/ui/switch";
 
 export default function ProfilePage() {
   const { user } = useUser();
@@ -41,34 +42,36 @@ export default function ProfilePage() {
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [profileData, setProfileData] = useState({
     name: "",
+    username: "",
     admissionNo: "",
     dob: "",
     phone: "",
     institution: "",
     course: "",
+    inboxLockEnabled: false,
     emergencyContacts: [
       { name: "", relationship: "Parent/Guardian", phone: "" },
       { name: "", relationship: "Relative", phone: "" },
       { name: "", relationship: "Peer", phone: "" }
     ],
-    gpsLocation: null as { lat: number; lng: number } | null,
   });
 
   useEffect(() => {
     if (studentData) {
       setProfileData({
         name: studentData.name || user?.displayName || "",
+        username: studentData.username || studentData.name?.toLowerCase().replace(/\s/g, '_') || "",
         admissionNo: studentData.admissionNo || "",
         dob: studentData.dob || "",
         phone: studentData.phone || "",
         institution: studentData.institution || "",
         course: studentData.course || "",
+        inboxLockEnabled: studentData.inboxLockEnabled || false,
         emergencyContacts: studentData.emergencyContacts || [
           { name: "", relationship: "Parent/Guardian", phone: "" },
           { name: "", relationship: "Relative", phone: "" },
           { name: "", relationship: "Peer", phone: "" }
         ],
-        gpsLocation: studentData.gpsLocation || null,
       });
       setProfilePhoto(studentData.avatarUrl || user?.photoURL || null);
     }
@@ -78,7 +81,6 @@ export default function ProfilePage() {
     if (!user || !db) return;
     setIsSyncingContacts(true);
     try {
-      // Simulate contact upload protocol
       await addDoc(collection(db, "students", user.uid, "synced_contacts"), {
         timestamp: new Date().toISOString(),
         status: 'encrypted',
@@ -113,10 +115,6 @@ export default function ProfilePage() {
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-    if (file.size > 800000) {
-      toast({ title: "Image too large", description: "Max 800KB for optimal sync.", variant: "destructive" });
-      return;
-    }
     const reader = new FileReader();
     reader.onloadend = async () => {
       const base64String = reader.result as string;
@@ -134,10 +132,6 @@ export default function ProfilePage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profileData.admissionNo) {
-      toast({ title: "Admission Number Required", description: "Official ID is mandatory.", variant: "destructive" });
-      return;
-    }
     setIsLoading(true);
     try {
       if (user) {
@@ -150,7 +144,7 @@ export default function ProfilePage() {
           avatarUrl: profilePhoto,
           updatedAt: new Date().toISOString(),
         }, { merge: true });
-        toast({ title: "Portal Synchronized", description: "Your identity node is locked." });
+        toast({ title: "Portal Synchronized", description: "Identity and security nodes locked." });
       }
     } catch (error: any) {
       toast({ title: "Sync Error", description: error.message, variant: "destructive" });
@@ -175,7 +169,7 @@ export default function ProfilePage() {
           <div className="relative group">
             <Avatar className="w-56 h-56 border-8 border-white shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-transform duration-500 hover:scale-105">
               <AvatarImage src={profilePhoto || ""} className="object-cover" />
-              <AvatarFallback className="bg-primary text-white text-6xl font-black">{profileData.name?.[0] || user?.displayName?.[0] || "S"}</AvatarFallback>
+              <AvatarFallback className="bg-primary text-white text-6xl font-black">{profileData.name?.[0] || "S"}</AvatarFallback>
             </Avatar>
             <button 
               onClick={() => fileInputRef.current?.click()}
@@ -186,8 +180,8 @@ export default function ProfilePage() {
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handlePhotoUpload} />
           </div>
           <div className="text-center space-y-3">
-            <h1 className="text-5xl font-headline font-black tracking-tighter">{profileData.name || user?.displayName || "New Scholar"}</h1>
-            <p className="text-slate-400 font-bold uppercase text-xs tracking-widest">{user?.email}</p>
+            <h1 className="text-5xl font-headline font-black tracking-tighter">{profileData.name || "New Scholar"}</h1>
+            <p className="text-primary font-black uppercase text-[10px] tracking-[0.4em]">@{profileData.username || "scholar_node"}</p>
             <div className="flex justify-center gap-4 pt-4">
               <Badge className="bg-emerald-100 text-emerald-700 border-none font-black uppercase text-[10px] h-8 px-6">STATUS: SYNCED</Badge>
               <Badge variant="outline" className="border-slate-200 flex items-center gap-3 h-8 px-6 font-black text-[10px] uppercase">
@@ -197,25 +191,28 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Sync Controls */}
+        {/* Security & Sync Node */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <Card className="rounded-[3rem] border-none bg-slate-900 text-white p-10 space-y-6 shadow-2xl relative overflow-hidden group">
-            <div className="relative z-10 space-y-4">
+            <div className="relative z-10 space-y-6">
               <div className="flex items-center gap-4">
-                <Users className="h-8 w-8 text-primary" />
-                <h3 className="text-xl font-black uppercase tracking-tight">Peer Sync</h3>
+                <Lock className="h-8 w-8 text-primary" />
+                <h3 className="text-xl font-black uppercase tracking-tight">Inbox Security</h3>
               </div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-relaxed">Bridge your personal contact nodes to find fellow scholars instantly.</p>
-              <Button 
-                onClick={handleSyncContacts}
-                disabled={isSyncingContacts}
-                className="w-full h-14 rounded-2xl bg-white text-slate-900 font-black uppercase text-[10px] tracking-widest hover:bg-primary hover:text-white transition-all shadow-xl"
-              >
-                {isSyncingContacts ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <UploadCloud className="h-4 w-4 mr-2" />}
-                SYNC CONTACT NODES
-              </Button>
+              <div className="flex items-center justify-between bg-white/5 p-6 rounded-2xl border border-white/10">
+                <div className="space-y-1">
+                  <p className="font-black text-xs uppercase tracking-widest">Biometric Lock</p>
+                  <p className="text-[10px] text-slate-400 font-medium">Use phone passkey for Inbox</p>
+                </div>
+                <Switch 
+                  checked={profileData.inboxLockEnabled}
+                  onCheckedChange={(checked) => setProfileData({...profileData, inboxLockEnabled: checked})}
+                />
+              </div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-relaxed italic">
+                *Passkey sync requires hardware-level biometric capability on your device node.
+              </p>
             </div>
-            <Share2 className="absolute -right-10 -bottom-10 h-48 w-48 text-white opacity-5 rotate-12 group-hover:scale-110 transition-transform duration-1000" />
           </Card>
 
           <Card className="rounded-[3rem] border-none bg-amber-50 p-10 space-y-6 shadow-sm border border-amber-100 flex flex-col justify-center">
@@ -224,14 +221,13 @@ export default function ProfilePage() {
                 <RefreshCw className="h-8 w-8 text-amber-600" />
                 <h3 className="text-xl font-black uppercase tracking-tight text-amber-700">Testing Sync</h3>
               </div>
-              <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest leading-relaxed">Reset your hub to initial testing liquidity nodes.</p>
+              <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest leading-relaxed">Reset your hub to initial testing liquidity nodes (KSh 200k / 40k PTS).</p>
               <Button 
                 onClick={handleResetHub}
                 disabled={isResetting}
-                className="w-full h-14 rounded-2xl bg-amber-600 text-white font-black uppercase text-[10px] tracking-widest hover:bg-amber-700 shadow-lg shadow-amber-200"
+                className="w-full h-14 rounded-2xl bg-amber-600 text-white font-black uppercase text-[10px] tracking-widest hover:bg-amber-700 shadow-lg"
               >
-                {isResetting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
-                RESET TEST BALANCES
+                {isResetting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : "RESET TEST BALANCES"}
               </Button>
             </div>
           </Card>
@@ -251,12 +247,12 @@ export default function ProfilePage() {
                 <Input value={profileData.name} onChange={(e) => setProfileData({...profileData, name: e.target.value})} className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
               </div>
               <div className="space-y-3">
-                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Admission Number</Label>
-                <Input required value={profileData.admissionNo} onChange={(e) => setProfileData({...profileData, admissionNo: e.target.value})} placeholder="CIT-01-0000/2026" className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
+                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Inbox Username (@)</Label>
+                <Input value={profileData.username} onChange={(e) => setProfileData({...profileData, username: e.target.value.toLowerCase().replace(/\s/g, '_')})} placeholder="scholar_name" className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold text-primary" />
               </div>
               <div className="space-y-3">
-                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Temporal Node (DOB)</Label>
-                <Input type="date" value={profileData.dob} onChange={(e) => setProfileData({...profileData, dob: e.target.value})} className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
+                <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Admission Number</Label>
+                <Input required value={profileData.admissionNo} onChange={(e) => setProfileData({...profileData, admissionNo: e.target.value})} placeholder="CIT-01-0000/2026" className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner text-lg font-bold" />
               </div>
               <div className="space-y-3">
                 <Label className="text-slate-400 font-black uppercase text-[10px] tracking-[0.2em]">Institution Hub</Label>

@@ -8,6 +8,7 @@
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
+        "username": { "type": "string", "description": "Customizable scholar designation for the inbox." },
         "email": { "type": "string", "format": "email" },
         "phone": { "type": "string" },
         "admissionNo": { "type": "string" },
@@ -16,6 +17,7 @@
         "course": { "type": "string" },
         "pointsBalance": { "type": "number" },
         "walletBalance": { "type": "number" },
+        "inboxLockEnabled": { "type": "boolean", "description": "Toggle for biometric passkey protection." },
         "verifiedStatus": { "type": "string", "enum": ["unverified", "pending", "verified"] },
         "avatarUrl": { "type": "string" },
         "gpsLocation": {

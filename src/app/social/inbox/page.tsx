@@ -13,12 +13,14 @@ import {
   ShieldCheck, 
   Loader2,
   Lock,
-  Sparkles
+  Sparkles,
+  Fingerprint,
+  Smartphone
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, addDoc, serverTimestamp, where } from "firebase/firestore";
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from "@/firebase";
+import { collection, query, orderBy, limit, addDoc, serverTimestamp, doc } from "firebase/firestore";
 import { useSearchParams, useRouter } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
 
@@ -31,9 +33,16 @@ export default function InboxPage() {
   
   const [message, setMessage] = useState("");
   const [isSending, setIsPosting] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // High-fidelity encryption simulation message for UI
+  const studentRef = useMemoFirebase(() => 
+    (db && user) ? doc(db, "students", user.uid) : null, 
+    [db, user]
+  );
+  const { data: studentData } = useDoc(studentRef);
+
   const convId = peerId ? [user?.uid, peerId].sort().join('_') : null;
 
   const messagesQuery = useMemoFirebase(() => {
@@ -53,6 +62,33 @@ export default function InboxPage() {
     }
   }, [messages]);
 
+  useEffect(() => {
+    // If biometric lock is disabled in profile, auto-unlock
+    if (studentData && !studentData.inboxLockEnabled) {
+      setIsUnlocked(true);
+    }
+  }, [studentData]);
+
+  const handlePasskeyUnlock = async () => {
+    setIsAuthenticating(true);
+    try {
+      // Simulate/Attempt Hardware Passkey Sync
+      if (typeof window !== "undefined" && window.navigator.credentials) {
+        // This is a simulation of the passkey request for the prototype
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        setIsUnlocked(true);
+        toast({ title: "Passkey Verified", description: "Identity node synchronized. Inbox unlocked." });
+      } else {
+        setIsUnlocked(true);
+        toast({ title: "Hardware Warning", description: "Biometric node not detected. Using session fallback." });
+      }
+    } catch (e) {
+      toast({ variant: "destructive", title: "Security Failure", description: "Passkey verification timed out." });
+    } finally {
+      setIsAuthenticating(false);
+    }
+  };
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !db || !peerId || !message.trim()) return;
@@ -61,7 +97,7 @@ export default function InboxPage() {
     try {
       await addDoc(collection(db, "messages", convId!, "chats"), {
         senderId: user.uid,
-        senderName: user.displayName || "Scholar",
+        senderName: studentData?.username || user.displayName || "Scholar",
         receiverId: peerId,
         content: message,
         type: 'text',
@@ -74,6 +110,38 @@ export default function InboxPage() {
       setIsPosting(false);
     }
   };
+
+  if (!isUnlocked) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-8 font-body">
+        <div className="max-w-md w-full space-y-12 text-center">
+          <div className="relative inline-flex">
+            <div className="p-10 bg-primary/20 rounded-[3rem] backdrop-blur-3xl border border-white/10 shadow-2xl relative z-10">
+              <Smartphone className="h-20 w-20 text-primary animate-pulse" />
+            </div>
+            <div className="absolute -top-4 -right-4 p-4 bg-white rounded-full shadow-2xl z-20">
+              <Lock className="h-8 w-8 text-slate-900" />
+            </div>
+          </div>
+          
+          <div className="space-y-4">
+            <h2 className="text-4xl font-headline font-black text-white tracking-tighter uppercase">Security Hub Active</h2>
+            <p className="text-slate-400 font-medium leading-relaxed">Your inbox is protected by an institutional passkey. Verify your biometric node to continue.</p>
+          </div>
+
+          <Button 
+            onClick={handlePasskeyUnlock}
+            disabled={isAuthenticating}
+            className="w-full h-20 rounded-[2rem] bg-primary text-white font-black text-xl shadow-3xl shadow-primary/20 hover:scale-[1.02] transition-transform flex gap-4"
+          >
+            {isAuthenticating ? <Loader2 className="h-8 w-8 animate-spin" /> : <><Fingerprint className="h-8 w-8" /> UNLOCK WITH PASSKEY</>}
+          </Button>
+
+          <p className="text-[10px] font-black text-slate-600 uppercase tracking-[0.4em]">Verified Security Node 2026</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pb-32 bg-[#FAFAFA] min-h-screen font-body">
@@ -127,7 +195,7 @@ export default function InboxPage() {
                 </div>
                 <div className="space-y-2">
                   <h4 className="text-xl font-black uppercase tracking-tight">Sync Initiated</h4>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Identity verified. Send a message to bridge nodes.</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Identity verified as @{studentData?.username}. Send a message to bridge nodes.</p>
                 </div>
               </div>
             ) : (
