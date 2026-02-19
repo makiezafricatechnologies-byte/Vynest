@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -17,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { initializePaystackPayment } from "@/services/paystack-service";
 import { doc, updateDoc, increment } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { Logo } from "@/components/brand/Logo";
 
 export default function WalletPage() {
   const { user } = useUser();
@@ -34,7 +34,6 @@ export default function WalletPage() {
     if (!user?.email) return;
     setIsProcessing(true);
     
-    // Default top-up amount of KSh 500 for demo
     const amount = 500;
 
     initializePaystackPayment({
@@ -67,9 +66,12 @@ export default function WalletPage() {
     <div className="p-10 space-y-10 bg-white rounded-[3rem] font-body relative overflow-hidden">
       <div className="absolute top-0 left-0 w-3 bg-primary h-full" />
       <div className="flex justify-between items-start border-b border-slate-100 pb-8">
-        <div className="space-y-2">
-          <h3 className="font-headline font-black text-primary text-3xl tracking-tighter">VYNESTO</h3>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Official Smart Receipt v2.6</p>
+        <div className="flex items-center gap-4">
+          <Logo size="sm" />
+          <div className="space-y-1">
+            <h3 className="font-headline font-black text-primary text-2xl tracking-tighter leading-none">VYNESTO</h3>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Official Smart Receipt v2.6</p>
+          </div>
         </div>
         <div className="text-right space-y-2">
           <p className="text-xs font-black text-slate-900 uppercase tracking-widest">REF: VYN-LATEST</p>
@@ -112,14 +114,16 @@ export default function WalletPage() {
           <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Institutional Merit & Liquid Assets node</p>
         </div>
 
-        {/* Digital Vynesto Card - Premium Visa Style */}
         <section className="flex justify-center">
           <div className="relative w-full max-w-md aspect-[1.586/1] visa-card-gradient rounded-[3rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] text-white group cursor-pointer transition-transform duration-700 hover:scale-[1.02]">
             <div className="relative z-10 h-full flex flex-col justify-between">
               <div className="flex justify-between items-start">
-                <div className="space-y-2">
-                  <p className="text-[10px] font-black tracking-[0.5em] opacity-60 uppercase">Vynesto Merit Card</p>
-                  <h3 className="text-3xl font-headline font-black italic tracking-tighter">VYNESTO</h3>
+                <div className="flex items-center gap-4">
+                  <Logo size="sm" variant="light" />
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black tracking-[0.5em] opacity-60 uppercase leading-none">Merit Card</p>
+                    <h3 className="text-2xl font-headline font-black italic tracking-tighter leading-none">VYNESTO</h3>
+                  </div>
                 </div>
                 <div className="bg-gradient-to-br from-amber-200 to-amber-500 w-16 h-12 rounded-xl shadow-inner flex items-center justify-center border border-amber-300/30">
                   <div className="w-12 h-8 border border-black/10 rounded-lg" />
@@ -147,7 +151,6 @@ export default function WalletPage() {
           </div>
         </section>
 
-        {/* Redemption Hub */}
         <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
           <CardContent className="p-0 flex flex-col md:flex-row items-center justify-between gap-10">
             <div className="flex items-center gap-8">
@@ -181,7 +184,6 @@ export default function WalletPage() {
         </Card>
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-10">
-          {/* Liquid Wallet */}
           <Card className="rounded-[3.5rem] border-none bg-white p-12 space-y-8 shadow-sm border border-slate-50">
             <div className="flex justify-between items-center">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Liquid Asset Hub</span>
@@ -203,7 +205,6 @@ export default function WalletPage() {
             </div>
           </Card>
 
-          {/* AI Strategy Tool */}
           <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-12 space-y-8 shadow-2xl relative overflow-hidden group">
             <div className="relative z-10 space-y-8">
               <div className="flex items-center gap-4">

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -22,6 +21,7 @@ import { doc, setDoc, serverTimestamp, collection, addDoc, updateDoc, increment 
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { Logo } from '@/components/brand/Logo';
 
 export default function CheckoutPage() {
   const searchParams = useSearchParams();
@@ -91,7 +91,6 @@ export default function CheckoutPage() {
         });
       }
 
-      // Update balances
       if (studentRef) {
         const updates: any = {
           updatedAt: new Date().toISOString(),
@@ -105,7 +104,7 @@ export default function CheckoutPage() {
 
       setReceiptData(receipt);
       setShowReceipt(true);
-      toast({ title: "Sync Successful", description: "Payment verified. Emailing receipt to " + user?.email });
+      toast({ title: "Sync Successful", description: "Payment verified. Receipt locked to hub." });
     } catch (error) {
       console.error(error);
       toast({ title: "Sync Failure", description: "Contact hub support.", variant: "destructive" });
@@ -120,8 +119,6 @@ export default function CheckoutPage() {
       router.push('/auth');
       return;
     }
-
-    if (finalAmount < 0) return;
 
     setIsProcessing(true);
 
@@ -150,11 +147,11 @@ export default function CheckoutPage() {
     <div className="p-10 space-y-10 bg-white font-body relative overflow-hidden">
       <div className="absolute top-0 left-0 w-3 bg-primary h-full" />
       <div className="flex justify-between items-start border-b border-slate-100 pb-8">
-        <div className="space-y-4">
-          <div className="bg-primary text-white w-14 h-14 flex items-center justify-center rounded-2xl shadow-xl text-3xl font-black font-headline">V</div>
+        <div className="flex items-center gap-4">
+          <Logo size="md" />
           <div>
-            <h3 className="font-headline font-black text-slate-900 text-3xl tracking-tighter uppercase">VYNESTO</h3>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Smart Receipt v2.6</p>
+            <h3 className="font-headline font-black text-slate-900 text-3xl tracking-tighter uppercase leading-none">VYNESTO</h3>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mt-2">Smart Receipt v2.6</p>
           </div>
         </div>
         <div className="text-right space-y-2">
@@ -231,7 +228,6 @@ export default function CheckoutPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-7 space-y-8">
-            {/* 1. Item Card */}
             <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10 space-y-8">
               <div className="flex items-center gap-8">
                 <div className="h-24 w-24 rounded-[2rem] bg-primary/10 flex items-center justify-center text-primary shadow-inner">
@@ -244,7 +240,6 @@ export default function CheckoutPage() {
               </div>
             </Card>
 
-            {/* 2. Merit Points & Promo */}
             <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10 space-y-10">
               <div className="space-y-6">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 flex items-center gap-3">
@@ -288,7 +283,6 @@ export default function CheckoutPage() {
               </div>
             </Card>
 
-            {/* 3. Payment Method */}
             <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10 space-y-8">
               <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Payment Protocol</h4>
               <RadioGroup value={paymentMethod} onValueChange={(v: any) => setPaymentMethod(v)} className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -379,4 +373,3 @@ export default function CheckoutPage() {
     </div>
   );
 }
-

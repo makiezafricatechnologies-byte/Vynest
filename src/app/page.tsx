@@ -14,6 +14,7 @@ import {
   Carousel, CarouselContent, CarouselItem, type CarouselApi
 } from '@/components/ui/carousel';
 import { useUser } from '@/firebase';
+import { Logo } from '@/components/brand/Logo';
 
 const COURSES = [
   { id: 1, title: "Modern Software Architecture", instructor: "Dr. Elena Vance", category: "Tech", img: "https://picsum.photos/seed/c1/1200/400" },
@@ -21,11 +22,6 @@ const COURSES = [
   { id: 3, title: "Visual Branding Hub", instructor: "Sarah Art", category: "Design", img: "https://picsum.photos/seed/c3/1200/400" },
   { id: 4, title: "AI & Ethics Masterclass", instructor: "Dr. James Bond", category: "AI", img: "https://picsum.photos/seed/c4/1200/400" },
   { id: 5, title: "Public Speaking Mastery", instructor: "Alice Speak", category: "Soft Skills", img: "https://picsum.photos/seed/c5/1200/400" },
-  { id: 6, title: "Data Structures Sync", instructor: "Code Master", category: "CompSci", img: "https://picsum.photos/seed/c6/1200/400" },
-  { id: 7, title: "Creative Writing Lab", instructor: "Poet J", category: "Arts", img: "https://picsum.photos/seed/c7/1200/400" },
-  { id: 8, title: "Entrepreneurship Hub", instructor: "Biz Guru", category: "Business", img: "https://picsum.photos/seed/c8/1200/400" },
-  { id: 9, title: "Digital Marketing Node", instructor: "Ad Ninja", category: "Marketing", img: "https://picsum.photos/seed/c9/1200/400" },
-  { id: 10, title: "Sustainable Engineering", instructor: "Eng. Green", category: "Science", img: "https://picsum.photos/seed/c10/1200/400" },
 ];
 
 export default function LandingPage() {
@@ -50,7 +46,7 @@ export default function LandingPage() {
     if (!courseApi) return;
     const interval = setInterval(() => {
       courseApi.scrollNext();
-    }, 2000); 
+    }, 3000); 
     return () => clearInterval(interval);
   }, [courseApi]);
 
@@ -59,7 +55,6 @@ export default function LandingPage() {
       <Header />
 
       <main className="flex-1 space-y-16 pb-24">
-        {/* Full-width Rectangular Course Slider */}
         <section className="w-full">
           <Carousel setApi={setCourseApi} className="w-full" opts={{ loop: true }}>
             <CarouselContent className="ml-0">
@@ -70,7 +65,6 @@ export default function LandingPage() {
                       src={course.img} 
                       className="absolute inset-0 w-full h-full object-cover opacity-60 transition-transform duration-[2000ms] group-hover:scale-105" 
                       alt={course.title}
-                      data-ai-hint="academic course"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent p-12 flex flex-col justify-end text-white">
                       <div className="max-w-5xl mx-auto w-full space-y-4">
@@ -93,7 +87,6 @@ export default function LandingPage() {
           </Carousel>
         </section>
 
-        {/* 1. Shopping First (Smart Marketplace) */}
         <section className="max-w-7xl mx-auto px-6 space-y-10">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
             <div className="space-y-2">
@@ -121,7 +114,7 @@ export default function LandingPage() {
             ].map((prod, i) => (
               <div key={i} className="bg-white rounded-[2.5rem] p-6 shadow-sm border border-slate-50 hover:shadow-2xl transition-all duration-500 group">
                 <div className="aspect-square relative rounded-[2rem] overflow-hidden bg-slate-50 mb-6">
-                  <img src={prod.img} alt={prod.name} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700" data-ai-hint="product image" />
+                  <img src={prod.img} alt={prod.name} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700" />
                   <Badge className="absolute top-4 left-4 bg-rose-500 border-none px-4 py-1.5 font-black shadow-lg">-{Math.round((1 - prod.price/prod.old) * 100)}%</Badge>
                 </div>
                 <div className="space-y-4">
@@ -146,8 +139,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 2. Houses Second (Verified Hubs) */}
-        <section className="max-w-7xl mx-auto px-6 space-y-10">
+        <section className="max-w-7xl mx-auto px-6 space-y-10 pb-20">
           <div className="flex justify-between items-end">
             <div className="space-y-2">
               <h2 className="text-4xl font-headline font-black tracking-tighter uppercase">VERIFIED HOUSING</h2>
@@ -166,7 +158,7 @@ export default function LandingPage() {
             ].map((house, i) => (
               <div key={i} className="bg-white rounded-[2.5rem] overflow-hidden shadow-sm border border-slate-100 group cursor-pointer hover:shadow-2xl transition-all duration-500">
                 <div className="aspect-[4/3] relative overflow-hidden">
-                  <img src={house.img} alt={house.type} className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-1000" data-ai-hint="student room" />
+                  <img src={house.img} alt={house.type} className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-1000" />
                   <div className="absolute top-4 left-4">
                     <Badge className="bg-white/95 text-primary backdrop-blur-md font-black flex items-center gap-2 px-4 py-1.5 shadow-xl rounded-2xl">
                       <ShieldCheck className="h-4 w-4" /> {house.status}
@@ -196,60 +188,14 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
-
-        {/* 3. Gigs Third (Live Opportunities) */}
-        <section className="max-w-7xl mx-auto px-6 space-y-10 pb-20">
-          <div className="space-y-2">
-            <h3 className="text-4xl font-headline font-black tracking-tighter flex items-center gap-4 uppercase">
-              <Briefcase className="text-primary h-10 w-10" /> GIG HUB
-            </h3>
-            <p className="text-slate-400 font-black uppercase text-[10px] tracking-[0.3em]">Monetize Your Skills Through Professional Sync</p>
-          </div>
-          <Carousel className="w-full">
-            <CarouselContent>
-              {[
-                { title: "Technical Transcription", company: "UoN Tech Hub", type: "Attachment", amount: "12,500", desc: "Support synchronization for the 2026 academic cycle." },
-                { title: "Digital Brand Intern", company: "Vynesto Marketing", type: "Internship", amount: "15,000", desc: "Sync social strategies for ecosystem visibility." },
-                { title: "Algorithm Tutor", company: "Academy Central", type: "Part-time", amount: "5,000", desc: "Assist peers with academic protocol mastery." }
-              ].map((gig, i) => (
-                <CarouselItem key={i} className="basis-full md:basis-1/2 lg:basis-1/3 pl-8">
-                  <div className="bg-slate-900 rounded-[3rem] p-12 h-[420px] border border-slate-800 shadow-2xl flex flex-col justify-between group relative overflow-hidden text-white hover:border-primary transition-all duration-500">
-                    <div className="relative z-10 flex justify-between items-start">
-                      <div className="space-y-3">
-                        <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{gig.company}</p>
-                        <Badge className="bg-primary/20 text-primary border-none px-6 py-2 font-black uppercase text-[10px] tracking-widest">{gig.type}</Badge>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-[10px] font-black opacity-40 uppercase tracking-widest">Sync Reward</p>
-                        <p className="text-3xl font-black text-primary tracking-tighter">KSh {gig.amount}</p>
-                      </div>
-                    </div>
-                    <div className="space-y-4 relative z-10">
-                      <h4 className="text-3xl font-black tracking-tighter leading-none">{gig.title}</h4>
-                      <p className="text-slate-400 text-sm font-medium leading-relaxed">{gig.desc}</p>
-                    </div>
-                    <Link href={user ? "/dashboard" : "/auth"}>
-                      <Button className="w-full h-16 rounded-[1.5rem] bg-white text-slate-900 font-black hover:bg-primary hover:text-white transition-all shadow-2xl uppercase tracking-widest text-xs">
-                        {user ? "Enter Dashboard" : "Sync Account to Apply"}
-                      </Button>
-                    </Link>
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2" />
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-          </Carousel>
-        </section>
       </main>
 
-      {/* Smart Brand Footer 2026 */}
       <footer className="bg-[#0A0C10] text-white pt-24 pb-12 px-8 relative overflow-hidden border-t border-white/5">
         <div className="absolute inset-0 opacity-10 pointer-events-none">
           <img 
             src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2000" 
             className="w-full h-full object-cover" 
             alt="footer-bg"
-            data-ai-hint="modern architecture"
           />
         </div>
         
@@ -259,9 +205,8 @@ export default function LandingPage() {
               <div className="flex items-center gap-8">
                 <img 
                   src="https://picsum.photos/seed/ezra-maina/400/400" 
-                  className="w-28 h-28 rounded-[2.5rem] border-4 border-white shadow-2xl object-cover" 
+                  className="w-24 h-24 rounded-[2rem] border-4 border-white shadow-2xl object-cover" 
                   alt="CEO"
-                  data-ai-hint="ceo portrait"
                 />
                 <div>
                   <h4 className="text-white font-black text-3xl tracking-tighter font-headline">Hon. Ezra Maina</h4>
@@ -292,10 +237,6 @@ export default function LandingPage() {
                   <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center group-hover:bg-primary transition-colors shadow-sm"><Phone className="h-6 w-6" /></div>
                   +254 104 334 439
                 </a>
-                <a href="tel:+254793408244" className="flex items-center gap-6 hover:text-primary transition-all group">
-                  <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center group-hover:bg-primary transition-colors shadow-sm"><Phone className="h-6 w-6" /></div>
-                  +254 793 408 244
-                </a>
                 <a href="mailto:info@vynesto.com" className="flex items-center gap-6 hover:text-primary transition-all group">
                   <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center group-hover:bg-primary transition-colors shadow-sm"><Mail className="h-6 w-6" /></div>
                   info@vynesto.com
@@ -305,8 +246,8 @@ export default function LandingPage() {
           </div>
 
           <div className="flex flex-col md:flex-row justify-between items-center gap-10 pt-16 border-t border-white/5">
-            <div className="flex items-center gap-6">
-              <div className="bg-primary text-white w-12 h-12 flex items-center justify-center rounded-2xl font-black text-3xl shadow-2xl">V</div>
+            <div className="flex items-center gap-4">
+              <Logo size="sm" variant="light" />
               <span className="text-white font-black tracking-tighter text-2xl uppercase font-headline">VYNESTO 2026</span>
             </div>
             <div className="flex items-center gap-4 text-[9px] font-black text-slate-600 uppercase tracking-[0.6em]">

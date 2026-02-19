@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -21,6 +20,7 @@ import {
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { ShieldCheck, ArrowRight, Loader2, Mail, Lock, User as UserIcon } from 'lucide-react';
+import { Logo } from '@/components/brand/Logo';
 
 export default function AuthPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -35,10 +35,8 @@ export default function AuthPage() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
 
-  // Redirect if already logged in to prevent auth loop
   useEffect(() => {
     if (!isUserLoading && user) {
-      // Check if profile exists to decide where to send them
       const checkProfile = async () => {
         const docRef = doc(db, "students", user.uid);
         const docSnap = await getDoc(docRef);
@@ -78,7 +76,6 @@ export default function AuthPage() {
       
       await updateProfile(firebaseUser, { displayName: name });
       
-      // Initialize student profile in Firestore
       await setDoc(doc(db, "students", firebaseUser.uid), {
         id: firebaseUser.uid,
         name: name,
@@ -175,46 +172,6 @@ export default function AuthPage() {
     );
   }
 
-  if (isForgotPassword) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 relative overflow-hidden font-body">
-        <div className="absolute inset-0 z-0">
-          <img 
-            src="https://images.unsplash.com/photo-1523050335391-4df6515a1b5c?q=80&w=2000" 
-            className="w-full h-full object-cover opacity-10"
-            alt="background"
-          />
-        </div>
-        <Card className="w-full max-w-md relative z-10 border-none shadow-2xl rounded-[2.5rem] bg-white/90 backdrop-blur-xl">
-          <CardContent className="p-10 space-y-6">
-            <div className="text-center space-y-2">
-              <h2 className="text-3xl font-headline font-black">Reset Access</h2>
-              <p className="text-sm text-slate-500">Enter your email to receive a recovery link.</p>
-            </div>
-            <form onSubmit={handleForgotPassword} className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-widest opacity-60">Email Address</Label>
-                <Input 
-                  type="email" 
-                  value={email} 
-                  onChange={(e) => setEmail(e.target.value)} 
-                  className="h-14 rounded-2xl bg-slate-50 border-none" 
-                  required 
-                />
-              </div>
-              <Button type="submit" className="w-full h-14 rounded-2xl font-black bg-primary text-white" disabled={isLoading}>
-                {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send Reset Link"}
-              </Button>
-              <Button variant="ghost" onClick={() => setIsForgotPassword(false)} className="w-full h-12 font-bold rounded-xl">
-                Back to Login
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 relative overflow-hidden font-body">
       <div className="absolute inset-0 z-0">
@@ -226,10 +183,8 @@ export default function AuthPage() {
       </div>
 
       <div className="w-full max-w-md relative z-10 space-y-8">
-        <div className="text-center space-y-4">
-          <div className="inline-flex items-center justify-center bg-primary text-white w-20 h-20 rounded-[1.75rem] shadow-xl text-4xl font-black">
-            V
-          </div>
+        <div className="flex flex-col items-center text-center space-y-4">
+          <Logo size="lg" className="shadow-2xl bg-white rounded-[2rem] p-4" />
           <h1 className="text-4xl font-headline font-black text-slate-900 tracking-tighter">Vynesto Portal</h1>
           <p className="text-slate-500 font-medium">Academic Survivor Synchronization 2026</p>
         </div>
