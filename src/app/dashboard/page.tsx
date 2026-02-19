@@ -21,18 +21,20 @@ import {
   ExternalLink,
   Target,
   LocateFixed,
-  AlertTriangle
+  AlertTriangle,
+  MapPin
 } from "lucide-react";
 import Link from "next/link";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 export default function Dashboard() {
   const { user } = useUser();
   const db = useFirestore();
   
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationName, setLocationName] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
 
@@ -42,14 +44,32 @@ export default function Dashboard() {
   );
   const { data: studentData, isLoading } = useDoc(studentRef);
 
+  const fetchLocationName = useCallback(async (lat: number, lng: number) => {
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`, {
+        headers: {
+          'Accept-Language': 'en'
+        }
+      });
+      const data = await response.json();
+      const city = data.address.city || data.address.town || data.address.village || data.address.county || "Academic Node";
+      setLocationName(city);
+    } catch (error) {
+      console.error("Geocoding failed", error);
+      setLocationName("Unknown Area");
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window !== "undefined" && navigator.geolocation) {
       setIsLocating(true);
       const watchId = navigator.geolocation.watchPosition(
         (pos) => {
-          setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          const newCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setLocation(newCoords);
           setIsLocating(false);
           setLocError(null);
+          fetchLocationName(newCoords.lat, newCoords.lng);
         },
         (err) => {
           console.warn("GPS Permission Denied or Failed", err);
@@ -66,7 +86,7 @@ export default function Dashboard() {
     } else {
       setLocError("HARDWARE_NOT_SUPPORTED");
     }
-  }, []);
+  }, [fetchLocationName]);
 
   return (
     <div className="pb-32 bg-slate-50/50 min-h-screen font-body">
@@ -147,10 +167,19 @@ export default function Dashboard() {
 
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-10 pt-12 border-t border-white/10">
                 <div className="space-y-3">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Precision Telemetry Node</p>
-                  <p className="text-3xl md:text-5xl font-mono font-black tracking-tighter text-white">
-                    {location ? `${location.lat.toFixed(6)}, ${location.lng.toFixed(6)}` : "0.000000, 0.000000"}
+                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <MapPin className="h-3 w-3 text-primary" /> Precision Telemetry Node
                   </p>
+                  <div className="flex flex-col gap-1">
+                    <p className="text-3xl md:text-5xl font-mono font-black tracking-tighter text-white">
+                      {location ? `${location.lat.toFixed(6)}, ${location.lng.toFixed(6)}` : "0.000000, 0.000000"}
+                    </p>
+                    {locationName && (
+                      <p className="text-xl md:text-2xl font-black text-primary uppercase tracking-tighter animate-in fade-in slide-in-from-left-4 duration-1000">
+                        {locationName} SYNCED
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-col items-end gap-4">
                   <Badge className="bg-emerald-500 text-white border-none px-8 py-3 rounded-full font-black text-[10px] uppercase tracking-[0.4em] flex items-center gap-3 shadow-[0_0_40px_rgba(16,185,129,0.3)]">
