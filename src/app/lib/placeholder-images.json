@@ -2,6 +2,12 @@
 {
   "placeholderImages": [
     {
+      "id": "vynesto-logo-premium",
+      "description": "Premium Vynesto institutional logo with hexagon shield",
+      "imageUrl": "https://picsum.photos/seed/vynestologo/200/200",
+      "imageHint": "vynesto logo"
+    },
+    {
       "id": "safaricom-promo",
       "description": "Professional Safaricom student data bundle promotion banner",
       "imageUrl": "https://picsum.photos/seed/safaricom2026/1200/600",
