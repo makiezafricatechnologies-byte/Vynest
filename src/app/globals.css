@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -24,22 +23,23 @@
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
     --ring: 262.1 83.3% 57.8%;
-    --radius: 1.5rem;
+    --radius: 1rem;
   }
 }
 
 @layer base {
   * { @apply border-border; }
-  body { @apply bg-background text-foreground antialiased font-body selection:bg-primary/20; }
+  body { @apply bg-background text-foreground antialiased font-body selection:bg-primary/20 text-sm; }
+  h1, h2, h3, h4 { @apply font-headline font-black tracking-tight; }
 }
 
-/* Custom Scrollbar for modern look */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  @apply bg-slate-50;
+  @apply bg-transparent;
 }
 ::-webkit-scrollbar-thumb {
   @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors;
@@ -47,49 +47,22 @@
 
 @keyframes sos-pulse {
   0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
-  70% { transform: scale(1.05); box-shadow: 0 0 0 50px rgba(220, 38, 38, 0); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(220, 38, 38, 0); }
   100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-}
-
-@keyframes ring {
-  0% { transform: rotate(0); }
-  10% { transform: rotate(15deg); }
-  20% { transform: rotate(-15deg); }
-  30% { transform: rotate(15deg); }
-  40% { transform: rotate(-15deg); }
-  50% { transform: rotate(0); }
-  100% { transform: rotate(0); }
 }
 
 .animate-sos-pulse {
   animation: sos-pulse 1.2s infinite cubic-bezier(0.66, 0, 0, 1);
 }
 
-.animate-ring {
-  animation: ring 0.5s infinite ease-in-out;
-}
-
-.visa-card-gradient {
-  background: linear-gradient(135deg, #1a1a1a 0%, #4a4a4a 100%);
-  position: relative;
-  overflow: hidden;
-}
-
-.visa-card-gradient::after {
-  content: '';
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-  pointer-events: none;
-}
-
 .glass-card {
-  @apply bg-white/80 backdrop-blur-md border border-white/20;
+  @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-sm;
 }
 
 .tab-bar-safe {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+.smart-card {
+  @apply rounded-3xl border-none bg-white shadow-sm hover:shadow-md transition-all duration-300;
 }

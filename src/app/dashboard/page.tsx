@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Header } from "@/components/layout/Header";
@@ -9,22 +8,15 @@ import { Badge } from "@/components/ui/badge";
 import { 
   Wallet, 
   Trophy, 
-  Calendar, 
-  Clock, 
-  Flame, 
-  ShoppingBag, 
   ArrowRight, 
   ChevronRight,
-  ShieldCheck,
-  Zap,
-  Loader2,
-  ExternalLink,
   Target,
   LocateFixed,
-  AlertTriangle,
   MapPin,
   BellRing,
-  Heart
+  Heart,
+  Loader2,
+  ExternalLink
 } from "lucide-react";
 import Link from "next/link";
 import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from "@/firebase";
@@ -38,7 +30,6 @@ export default function Dashboard() {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationName, setLocationName] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
-  const [locError, setLocError] = useState<string | null>(null);
 
   const studentRef = useMemoFirebase(() => 
     (db && user) ? doc(db, "students", user.uid) : null, 
@@ -73,13 +64,9 @@ export default function Dashboard() {
           const newCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setLocation(newCoords);
           setIsLocating(false);
-          setLocError(null);
           fetchLocationName(newCoords.lat, newCoords.lng);
         },
-        (err) => {
-          setLocError(err.code === 1 ? "PERMISSION_DENIED" : "SYNC_FAILED");
-          setIsLocating(false);
-        },
+        () => setIsLocating(false),
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
       return () => navigator.geolocation.clearWatch(watchId);
@@ -87,178 +74,157 @@ export default function Dashboard() {
   }, [fetchLocationName]);
 
   return (
-    <div className="pb-32 bg-slate-50/50 min-h-screen font-body">
+    <div className="pb-24 bg-slate-50/50 min-h-screen">
       <Header />
-      <main className="max-w-7xl mx-auto p-4 md:p-8 space-y-12 md:space-y-20">
+      <main className="max-w-6xl mx-auto p-4 md:p-6 space-y-6 md:space-y-10 animate-in fade-in duration-700">
         
-        {/* 1. TOP: Live Telemetry Hub */}
-        <section className="pt-6">
-          <Card className="bg-slate-900 text-white border-none rounded-[3rem] md:rounded-[4.5rem] shadow-2xl overflow-hidden relative group min-h-[450px] md:min-h-[550px]">
+        {/* Live Telemetry Node */}
+        <section>
+          <Card className="bg-slate-900 text-white border-none rounded-[2rem] shadow-xl overflow-hidden relative group min-h-[300px] md:min-h-[400px]">
             <div className="absolute inset-0 z-0">
               {location ? (
                 <iframe
-                  title="Live Tracking Node"
+                  title="Live Tracking"
                   width="100%"
                   height="100%"
                   frameBorder="0"
                   src={`https://maps.google.com/maps?q=${location.lat},${location.lng}&z=16&output=embed`}
-                  className="grayscale-[0.6] contrast-[1.2] opacity-40 hover:opacity-60 transition-opacity duration-1000"
+                  className="grayscale-[0.4] opacity-40 hover:opacity-50 transition-opacity duration-700"
                 />
               ) : (
-                <div className="w-full h-full bg-slate-800 animate-pulse flex items-center justify-center">
-                  <div className="text-center space-y-4">
-                    <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500">Pinging Satellite Hub...</p>
-                  </div>
+                <div className="w-full h-full bg-slate-800 flex items-center justify-center">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
             </div>
 
-            <CardContent className="p-8 md:p-20 space-y-10 relative z-10 h-full flex flex-col justify-end">
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary rounded-2xl shadow-[0_0_30px_rgba(124,58,237,0.5)] animate-pulse">
-                      <Target className="h-8 w-8 text-white" />
+            <CardContent className="p-6 md:p-10 space-y-6 relative z-10 h-full flex flex-col justify-end">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <div className="p-2 bg-primary rounded-lg shadow-lg animate-pulse">
+                      <Target className="h-4 w-4 text-white" />
                     </div>
-                    <div>
-                      <span className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">Live Institutional Tracking</span>
-                      <h2 className="text-5xl md:text-8xl font-headline font-black tracking-tighter leading-none mt-1">
-                        {isLocating ? "ACQUIRING..." : location ? "AREA LOCKED" : "OFFLINE"}
-                      </h2>
-                    </div>
+                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Live GPS Sync</span>
                   </div>
+                  <h2 className="text-3xl md:text-5xl font-black tracking-tight">
+                    {isLocating ? "ACQUIRING..." : locationName ? locationName : "OFFLINE"}
+                  </h2>
                 </div>
                 
                 {location && (
-                  <div className="flex gap-4 w-full md:w-auto">
-                    <a href={`https://www.google.com/maps?q=${location.lat},${location.lng}`} target="_blank" className="flex-1 md:flex-none">
-                      <Button className="w-full h-16 md:h-20 px-10 rounded-2xl bg-white text-slate-900 font-black text-xs md:text-sm uppercase tracking-widest hover:bg-primary hover:text-white transition-all shadow-2xl flex gap-4">
-                        OPEN FULL MAPS <ExternalLink className="h-5 w-5" />
+                  <div className="flex gap-2 w-full md:w-auto">
+                    <a href={`https://www.google.com/maps?q=${location.lat},${location.lng}`} target="_blank" className="flex-1">
+                      <Button className="w-full h-12 px-6 rounded-xl bg-white text-slate-900 font-black text-xs uppercase tracking-widest hover:bg-primary hover:text-white transition-all">
+                        FULL MAPS <ExternalLink className="h-3 w-3 ml-2" />
                       </Button>
                     </a>
-                    <Button variant="ghost" onClick={() => window.location.reload()} className="h-16 w-16 md:h-20 md:w-20 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/10 hover:bg-white/20">
-                      <LocateFixed className="h-6 w-6 text-white" />
+                    <Button variant="ghost" onClick={() => window.location.reload()} className="h-12 w-12 rounded-xl bg-white/10 backdrop-blur-xl border border-white/10">
+                      <LocateFixed className="h-4 w-4 text-white" />
                     </Button>
                   </div>
                 )}
               </div>
 
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-10 pt-12 border-t border-white/10">
-                <div className="space-y-3">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                    <MapPin className="h-3 w-3 text-primary" /> Precision Telemetry Node
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-6 border-t border-white/10">
+                <div className="space-y-1">
+                  <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <MapPin className="h-3 w-3 text-primary" /> precision telemetry
                   </p>
-                  <div className="flex flex-col gap-1">
-                    <p className="text-3xl md:text-5xl font-mono font-black tracking-tighter text-white">
-                      {location ? `${location.lat.toFixed(6)}, ${location.lng.toFixed(6)}` : "0.000000, 0.000000"}
-                    </p>
-                    {locationName && (
-                      <p className="text-xl md:text-2xl font-black text-primary uppercase tracking-tighter animate-in fade-in slide-in-from-left-4 duration-1000">
-                        {locationName} SYNCED
-                      </p>
-                    )}
-                  </div>
+                  <p className="text-xl md:text-2xl font-mono font-black text-white">
+                    {location ? `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : "0.0000, 0.0000"}
+                  </p>
                 </div>
-                <div className="flex flex-col items-end gap-4">
-                  <Badge className="bg-emerald-500 text-white border-none px-8 py-3 rounded-full font-black text-[10px] uppercase tracking-[0.4em] flex items-center gap-3 shadow-[0_0_40px_rgba(16,185,129,0.3)]">
-                    <div className="w-2.5 h-2.5 bg-white rounded-full animate-ping" /> SYNC ACTIVE
-                  </Badge>
-                  <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Vynesto Protocol v2.6.4</p>
-                </div>
+                <Badge className="bg-emerald-500 text-white border-none px-4 py-1.5 rounded-full font-black text-[9px] uppercase tracking-[0.2em] w-fit">
+                  SYNC ACTIVE
+                </Badge>
               </div>
             </CardContent>
           </Card>
         </section>
 
-        {/* 2. Institutional Announcements Node */}
-        <section className="space-y-10">
+        {/* Institutional Sync Node */}
+        <section className="space-y-6">
           <div className="flex justify-between items-end px-2">
-            <div className="space-y-2">
-              <h3 className="text-3xl md:text-5xl font-headline font-black tracking-tighter uppercase leading-none">Institutional Sync</h3>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Official Broadcast Node 2026</p>
+            <div className="space-y-1">
+              <h3 className="text-xl md:text-2xl uppercase">Institutional Alerts</h3>
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">Official Broadcast 2026</p>
             </div>
-            <Badge className="bg-primary/10 text-primary border-none font-black text-[9px] h-8 px-6 uppercase tracking-widest">3 New Alerts</Badge>
+            <Badge variant="outline" className="text-[9px] font-black px-3 h-6">3 LIVE</Badge>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {(events && events.length > 0 ? events : [
-              { id: 'e1', title: 'Campus Election Node', description: 'Institutional delegates synchronization starting Dec 05.', date: 'Today' },
-              { id: 'e2', title: 'Fee Portal Maintenance', description: 'System telemetry offline for updates from 02:00 AM.', date: 'Tomorrow' },
-              { id: 'e3', title: 'Sports Convergence Hub', description: 'Main stadium host for internal faculty games.', date: 'Dec 10' }
+              { id: 'e1', title: 'Campus Election Node', description: 'Institutional delegates sync starts Dec 05.', date: 'TODAY' },
+              { id: 'e2', title: 'Fee Portal Update', description: 'System telemetry offline for maintenance.', date: 'TOMORROW' },
+              { id: 'e3', title: 'Sports Convergence', description: 'Main stadium host for faculty games.', date: 'DEC 10' }
             ]).map((ev: any) => (
-              <Card key={ev.id} className="rounded-[2.5rem] border-none bg-white p-8 shadow-sm hover:shadow-2xl transition-all duration-500 group">
-                <CardContent className="p-0 space-y-6">
-                  <div className="flex justify-between items-start">
-                    <div className="p-4 bg-primary/5 rounded-2xl text-primary group-hover:bg-primary group-hover:text-white transition-all">
-                      <BellRing className="h-6 w-6" />
-                    </div>
-                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">{ev.date || 'SCHEDULED'}</span>
+              <Card key={ev.id} className="smart-card p-6 space-y-4 group">
+                <div className="flex justify-between items-start">
+                  <div className="p-3 bg-primary/5 rounded-xl text-primary group-hover:bg-primary group-hover:text-white transition-all">
+                    <BellRing className="h-4 w-4" />
                   </div>
-                  <div className="space-y-2">
-                    <h4 className="text-xl font-black tracking-tight leading-tight uppercase">{ev.title}</h4>
-                    <p className="text-sm text-slate-500 font-medium line-clamp-2">{ev.description}</p>
-                  </div>
-                  <div className="pt-4 flex items-center gap-6">
-                    <button className="flex items-center gap-2 text-slate-400 hover:text-rose-500 transition-colors">
-                      <Heart className="h-4 w-4" /> <span className="text-[10px] font-black uppercase">Like Node</span>
-                    </button>
-                    <button className="flex items-center gap-2 text-slate-400 hover:text-primary transition-colors">
-                      <ChevronRight className="h-4 w-4" /> <span className="text-[10px] font-black uppercase">Details</span>
-                    </button>
-                  </div>
-                </CardContent>
+                  <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{ev.date}</span>
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-base font-black leading-tight uppercase">{ev.title}</h4>
+                  <p className="text-xs text-slate-500 font-medium line-clamp-2">{ev.description}</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <button className="flex items-center gap-1.5 text-slate-400 hover:text-rose-500 transition-colors">
+                    <Heart className="h-3.5 w-3.5" /> <span className="text-[9px] font-black uppercase">LIKE</span>
+                  </button>
+                  <button className="flex items-center gap-1.5 text-slate-400 hover:text-primary transition-colors ml-auto">
+                    <ChevronRight className="h-3.5 w-3.5" /> <span className="text-[9px] font-black uppercase">DETAILS</span>
+                  </button>
+                </div>
               </Card>
             ))}
           </div>
         </section>
 
-        {/* 3. Financial & Merit Quick-Stats Grid */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12">
-          <Card className="bg-white border-none rounded-[3rem] md:rounded-[4.5rem] shadow-sm overflow-hidden relative group hover:shadow-2xl transition-all duration-700">
-            <CardContent className="p-10 md:p-16 space-y-8 relative z-10">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-4 text-slate-400">
-                  <div className="p-3 bg-primary/5 rounded-xl"><Wallet className="h-6 w-6 text-primary" /></div>
-                  <span className="text-[10px] font-black uppercase tracking-[0.4em]">Liquid Hub Balance</span>
+        {/* Financial Grid */}
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="smart-card p-8 md:p-10 space-y-6 relative overflow-hidden">
+            <div className="flex justify-between items-center relative z-10">
+              <div className="flex items-center gap-3 text-slate-400">
+                <div className="p-2 bg-primary/5 rounded-lg"><Wallet className="h-4 w-4 text-primary" /></div>
+                <span className="text-[9px] font-black uppercase tracking-[0.3em]">Liquid Hub</span>
+              </div>
+              <Badge className="bg-primary text-white border-none font-black text-[9px] px-3">KES ACTIVE</Badge>
+            </div>
+            <div className="relative z-10">
+              {isLoading ? <Loader2 className="h-10 w-10 animate-spin text-primary" /> : (
+                <div className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900">
+                  KSh {studentData?.walletBalance?.toLocaleString() || "0"}
                 </div>
-                <Badge className="bg-primary text-white border-none font-black text-[10px] px-6 py-2 rounded-xl">KES ACTIVE</Badge>
-              </div>
-              <div className="space-y-2">
-                {isLoading ? <Loader2 className="h-16 w-16 animate-spin text-primary" /> : (
-                  <div className="text-6xl md:text-9xl font-headline font-black tracking-tighter leading-none text-slate-900">
-                    KSh {studentData?.walletBalance?.toLocaleString() || "0"}
-                  </div>
-                )}
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Verified Institutional Digital Assets</p>
-              </div>
-              <Link href="/wallet" className="inline-flex items-center gap-4 text-primary font-black text-xs md:text-sm uppercase tracking-widest hover:gap-6 transition-all pt-4">
-                MANAGE WALLET NODE <ArrowRight className="h-5 w-5" />
-              </Link>
-            </CardContent>
+              )}
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">Verified Assets</p>
+            </div>
+            <Link href="/wallet" className="inline-flex items-center gap-2 text-primary font-black text-[10px] uppercase tracking-widest hover:gap-4 transition-all relative z-10">
+              MANAGE HUB <ArrowRight className="h-3 w-3" />
+            </Link>
           </Card>
 
-          <Card className="bg-white border-none rounded-[3rem] md:rounded-[4.5rem] shadow-sm overflow-hidden relative group border-t-[16px] border-amber-400 hover:shadow-2xl transition-all duration-700">
-            <CardContent className="p-10 md:p-16 space-y-8 relative z-10">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-4 text-slate-400">
-                  <div className="p-3 bg-amber-50 rounded-xl"><Trophy className="h-6 w-6 text-amber-500" /></div>
-                  <span className="text-[10px] font-black uppercase tracking-[0.4em]">Merit Points Sync</span>
+          <Card className="smart-card p-8 md:p-10 space-y-6 relative overflow-hidden border-t-8 border-amber-400">
+            <div className="flex justify-between items-center relative z-10">
+              <div className="flex items-center gap-3 text-slate-400">
+                <div className="p-2 bg-amber-50 rounded-lg"><Trophy className="h-4 w-4 text-amber-500" /></div>
+                <span className="text-[9px] font-black uppercase tracking-[0.3em]">Merit Sync</span>
+              </div>
+              <Badge className="bg-amber-100 text-amber-700 border-none font-black text-[9px] px-3">GOLD RANK</Badge>
+            </div>
+            <div className="relative z-10">
+              {isLoading ? <Loader2 className="h-10 w-10 animate-spin text-amber-500" /> : (
+                <div className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900">
+                  {studentData?.pointsBalance?.toLocaleString() || "0"} <span className="text-xl text-slate-300 font-body">PTS</span>
                 </div>
-                <Badge className="bg-amber-100 text-amber-700 border-none font-black text-[10px] px-6 py-2 rounded-xl uppercase tracking-widest">GOLD RANK</Badge>
-              </div>
-              <div className="space-y-2">
-                {isLoading ? <Loader2 className="h-16 w-16 animate-spin text-amber-500" /> : (
-                  <div className="text-6xl md:text-9xl font-headline font-black tracking-tighter leading-none text-slate-900">
-                    {studentData?.pointsBalance?.toLocaleString() || "0"} <span className="text-2xl md:text-4xl text-slate-300 font-body uppercase">pts</span>
-                  </div>
-                )}
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Verified Academic Merit</p>
-              </div>
-              <Link href="/rewards" className="inline-flex items-center gap-4 text-amber-500 font-black text-xs md:text-sm uppercase tracking-widest hover:gap-6 transition-all pt-4">
-                REDEEM MERIT HUB <ArrowRight className="h-5 w-5" />
-              </Link>
-            </CardContent>
+              )}
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">Verified Academic Merit</p>
+            </div>
+            <Link href="/rewards" className="inline-flex items-center gap-2 text-amber-500 font-black text-[10px] uppercase tracking-widest hover:gap-4 transition-all relative z-10">
+              REDEEM MERIT <ArrowRight className="h-3 w-3" />
+            </Link>
           </Card>
         </section>
       </main>
