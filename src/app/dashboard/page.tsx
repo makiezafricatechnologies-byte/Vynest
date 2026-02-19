@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Header } from "@/components/layout/Header";
@@ -151,7 +152,7 @@ export default function Dashboard() {
               <h3 className="text-xl md:text-2xl uppercase">Institutional Alerts</h3>
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">Official Broadcast 2026</p>
             </div>
-            <Badge variant="outline" className="text-[9px] font-black px-3 h-6">3 LIVE</Badge>
+            <Badge variant="outline" className="text-[9px] font-black px-3 h-6">LIVE SYNC</Badge>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {(events && events.length > 0 ? events : [
