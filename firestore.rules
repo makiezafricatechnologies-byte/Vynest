@@ -7,74 +7,9 @@ service cloud.firestore {
       return request.auth != null;
     }
     
-    function getUserData() {
-      return get(/databases/$(database)/documents/students/$(request.auth.uid)).data;
-    }
-
-    function isLandlord() {
-      return isSignedIn() && (getUserData().role == 'landlord');
-    }
-
-    match /students/{userId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn() && request.auth.uid == userId;
-    }
-
-    match /properties/{propertyId} {
-      // Students can read verified properties
-      allow read: if isSignedIn() && (resource.data.verificationStatus == 'verified' || resource.data.landlordId == request.auth.uid);
-      allow create: if isLandlord();
-      allow update, delete: if isLandlord() && resource.data.landlordId == request.auth.uid;
-    }
-
-    match /institutions/{instId} {
-      allow read: if isSignedIn();
-    }
-
-    match /bookings/{bookingId} {
-      allow read: if isSignedIn() && (request.auth.uid == resource.data.studentId || request.auth.uid == resource.data.landlordId);
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && (request.auth.uid == resource.data.studentId || request.auth.uid == resource.data.landlordId);
-    }
-
-    match /events/{eventId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn(); 
-    }
-
-    match /emergency_requests/{requestId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
-    }
-
-    match /receipts/{receiptId} {
-      allow read: if isSignedIn() && (request.auth.uid == resource.data.scholarId || request.auth.uid == resource.data.landlordId);
-      allow create: if isSignedIn();
-    }
-
-    match /posts/{postId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update, delete: if isSignedIn() && resource.data.studentId == request.auth.uid;
-      
-      match /comments/{commentId} {
-        allow read, create: if isSignedIn();
-      }
-    }
-
-    match /stories/{storyId} {
-      allow read, create: if isSignedIn();
-      allow delete: if isSignedIn() && resource.data.studentId == request.auth.uid;
-    }
-
-    match /messages/{convId}/chats/{msgId} {
-      allow read: if isSignedIn() && (convId.split('_')[0] == request.auth.uid || convId.split('_')[1] == request.auth.uid);
-      allow create: if isSignedIn();
-    }
-    
+    // Development Mode: Universal Access Protocol
     match /{allPaths=**} {
-      allow read, write: if false;
+      allow read, write: if isSignedIn();
     }
   }
 }

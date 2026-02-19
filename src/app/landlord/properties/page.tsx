@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,9 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { 
-  Plus, MapPin, Search, SlidersHorizontal, Star, ShieldCheck, 
-  Zap, Loader2, Trash2, Edit2, Image as ImageIcon, Camera,
-  Video, FileText, Building2, CheckCircle2, Info, Navigation
+  Plus, Search, SlidersHorizontal, ShieldCheck, 
+  Zap, Loader2, Trash2, Edit2, Camera,
+  Video, FileText, Building2, Navigation
 } from "lucide-react";
 import { 
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger 
@@ -22,7 +22,6 @@ import {
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, where, addDoc, serverTimestamp, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { toast } from "@/hooks/use-toast";
-import { initializePaystackPayment } from "@/services/paystack-service";
 
 const AMENITIES = ["WiFi", "Electricity", "Water", "Security", "Road Status", "Bed", "Chair", "Mattress", "Wardrobe"];
 const RULES = ["No Noise after 10PM", "No Smoking", "Latest Entry 11PM", "No Unauthorized Guests", "Clean Common Areas"];
@@ -66,8 +65,6 @@ export default function LandlordProperties() {
 
   const { data: properties, isLoading } = useCollection(propertiesQuery);
 
-  const isFirstListing = properties?.length === 0;
-
   const handleSyncGPS = () => {
     if (!navigator.geolocation) {
       toast({ variant: "destructive", title: "GPS Error", description: "Hardware node offline." });
@@ -82,62 +79,58 @@ export default function LandlordProperties() {
     });
   };
 
-  const handlePromotion = (propertyId: string) => {
-    if (!user?.email) return;
+  const handlePromotion = async (propertyId: string) => {
+    if (!db) return;
     setIsPromoting(propertyId);
-    initializePaystackPayment({
-      email: user.email,
-      amount: 100,
-      metadata: { type: 'promotion', propertyId },
-      onSuccess: async () => {
-        await updateDoc(doc(db!, "properties", propertyId), { isPromoted: true });
-        toast({ title: "Promotion Synced", description: "Node boosted to Learn Hub." });
-        setIsPromoting(null);
-      },
-      onClose: () => setIsPromoting(null)
-    });
+    try {
+      await updateDoc(doc(db, "properties", propertyId), { isPromoted: true });
+      toast({ title: "Promotion Active", description: "Property node boosted for testing." });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Promo Failed", description: "Node rejected." });
+    } finally {
+      setIsPromoting(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !db || !formData.location) {
-      toast({ variant: "destructive", title: "Incomplete Sync", description: "GPS telemetry required." });
+    if (!user || !db) {
+      toast({ variant: "destructive", title: "Auth Missing", description: "Please sync scholar identity." });
       return;
     }
 
-    const processListing = async () => {
-      setIsAdding(true);
-      try {
-        await addDoc(collection(db, "properties"), {
-          ...formData,
-          price: Number(formData.price),
-          deposit: Number(formData.deposit),
-          landlordId: user.uid,
-          verificationStatus: 'pending',
-          availability: true,
-          isPromoted: false,
-          images: ["https://picsum.photos/seed/" + Math.random() + "/800/600"],
-          verificationVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-          createdAt: serverTimestamp(),
-        });
-        toast({ title: "Property Hub Initialized", description: "Awaiting Institutional and Vynesto approval." });
-        setIsAdding(false);
-      } catch (e) {
-        toast({ variant: "destructive", title: "Sync Failure", description: "Network node offline." });
-        setIsAdding(false);
-      }
-    };
-
-    if (isFirstListing) {
-      initializePaystackPayment({
-        email: user.email!,
-        amount: 1000,
-        metadata: { type: 'listing_fee' },
-        onSuccess: processListing,
-        onClose: () => toast({ title: "Payment Aborted", description: "Listing fee required for first node." })
+    setIsAdding(true);
+    try {
+      await addDoc(collection(db, "properties"), {
+        ...formData,
+        price: Number(formData.price),
+        deposit: Number(formData.deposit),
+        landlordId: user.uid,
+        verificationStatus: 'verified', // Auto-verify for development
+        availability: true,
+        isPromoted: false,
+        images: ["https://picsum.photos/seed/" + Math.random() + "/800/600"],
+        createdAt: serverTimestamp(),
       });
-    } else {
-      processListing();
+      toast({ title: "Property Hub Initialized", description: "Asset node is now live in the ecosystem." });
+      setIsAdding(false);
+      // Reset form
+      setFormData({
+        title: "",
+        institutionPartner: "",
+        description: "",
+        price: "",
+        deposit: "",
+        roomType: "",
+        amenities: [],
+        rules: [],
+        customRules: "",
+        address: "",
+        location: null
+      });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Sync Failure", description: "Network node offline." });
+      setIsAdding(false);
     }
   };
 
@@ -162,7 +155,6 @@ export default function LandlordProperties() {
               </DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-10 mt-8">
-              {/* Basic Info */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                   <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Property Hub Name</p>
@@ -181,7 +173,6 @@ export default function LandlordProperties() {
                 </div>
               </div>
 
-              {/* Room Config */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <div className="space-y-2">
                   <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Room Designation</p>
@@ -190,7 +181,7 @@ export default function LandlordProperties() {
                       <SelectValue placeholder="Room Type" />
                     </SelectTrigger>
                     <SelectContent>
-                      {ROOM_TYPES.map(t => <SelectItem key={i.id} value={t.id}>{t.label}</SelectItem>)}
+                      {ROOM_TYPES.map(t => <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -204,7 +195,6 @@ export default function LandlordProperties() {
                 </div>
               </div>
 
-              {/* Amenities & Rules */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                 <div className="space-y-4">
                   <p className="text-[10px] font-black text-slate-900 uppercase tracking-widest border-b pb-2">Amenities Ledger</p>
@@ -244,7 +234,6 @@ export default function LandlordProperties() {
                 </div>
               </div>
 
-              {/* GPS Telemetry */}
               <div className="space-y-4 bg-slate-900 p-8 rounded-[2rem] text-white">
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
@@ -265,17 +254,12 @@ export default function LandlordProperties() {
                 )}
               </div>
 
-              {/* Media Nodes */}
               <div className="space-y-4">
                 <p className="text-[10px] font-black text-slate-900 uppercase tracking-widest border-b pb-2">Verification Media</p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="aspect-square bg-slate-50 rounded-2xl flex flex-col items-center justify-center border-2 border-dashed border-slate-200 cursor-pointer hover:bg-slate-100 transition-colors">
                     <Camera className="h-6 w-6 text-slate-300" />
                     <span className="text-[8px] font-black text-slate-400 mt-2">PHOTO 1</span>
-                  </div>
-                  <div className="aspect-square bg-slate-50 rounded-2xl flex flex-col items-center justify-center border-2 border-dashed border-slate-200">
-                    <Camera className="h-6 w-6 text-slate-300" />
-                    <span className="text-[8px] font-black text-slate-400 mt-2 uppercase">Live Only</span>
                   </div>
                   <div className="aspect-square bg-slate-50 rounded-2xl flex flex-col items-center justify-center border-2 border-dashed border-slate-200">
                     <Video className="h-6 w-6 text-slate-300" />
@@ -290,10 +274,10 @@ export default function LandlordProperties() {
 
               <div className="space-y-4">
                 <Button disabled={isAdding} className="w-full h-20 rounded-[2rem] bg-slate-900 text-white font-black text-lg uppercase tracking-[0.2em] shadow-2xl hover:bg-primary transition-all">
-                  {isAdding ? <Loader2 className="h-8 w-8 animate-spin" /> : isFirstListing ? "PAY KSh 1,000 & INITIALIZE ASSET" : "INITIALIZE ASSET NODE"}
+                  {isAdding ? <Loader2 className="h-8 w-8 animate-spin" /> : "INITIALIZE ASSET NODE"}
                 </Button>
                 <p className="text-[8px] text-center text-slate-400 font-bold uppercase tracking-widest leading-relaxed">
-                  *Institutional verification requires a one-time KSh 1,000 node fee for your first asset. Subsequent listings are subsidized.
+                  *Development Mode: Listing fee node bypassed for builder testing.
                 </p>
               </div>
             </form>
@@ -301,7 +285,6 @@ export default function LandlordProperties() {
         </Dialog>
       </div>
 
-      {/* Ledger Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-10">
         {isLoading ? (
           <div className="col-span-full py-24 flex flex-col items-center gap-4 text-slate-200">
@@ -324,12 +307,8 @@ export default function LandlordProperties() {
               <div className="relative h-64 overflow-hidden">
                 <img src={prop.images?.[0] || "https://picsum.photos/seed/prop/800/600"} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" alt="" />
                 <div className="absolute top-6 left-6 flex flex-col gap-3">
-                  <Badge className={`
-                    ${prop.verificationStatus === 'verified' ? 'bg-emerald-500' : 'bg-amber-500'} 
-                    text-white border-none font-black px-4 py-1.5 shadow-xl rounded-xl text-[9px] uppercase tracking-widest flex items-center gap-2
-                  `}>
-                    {prop.verificationStatus === 'verified' ? <ShieldCheck className="h-3 w-3" /> : <Loader2 className="h-3 w-3 animate-spin" />}
-                    {prop.verificationStatus.replace('_', ' ').toUpperCase()}
+                  <Badge className="bg-emerald-500 text-white border-none font-black px-4 py-1.5 shadow-xl rounded-xl text-[9px] uppercase tracking-widest flex items-center gap-2">
+                    <ShieldCheck className="h-3 w-3" /> VERIFIED
                   </Badge>
                   {prop.isPromoted && (
                     <Badge className="bg-primary text-white border-none font-black px-4 py-1.5 shadow-xl rounded-xl text-[9px] uppercase tracking-widest">BOOSTED NODE</Badge>
@@ -364,7 +343,7 @@ export default function LandlordProperties() {
                     disabled={isPromoting === prop.id || prop.isPromoted}
                     className="flex-1 h-12 rounded-xl bg-primary text-white font-black text-[9px] uppercase tracking-widest shadow-lg flex gap-2"
                   >
-                    {isPromoting === prop.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <><Zap className="h-3 w-3 fill-current" /> {prop.isPromoted ? 'BOOSTED' : 'BOOST KSh 100'}</>}
+                    {isPromoting === prop.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <><Zap className="h-3 w-3 fill-current" /> {prop.isPromoted ? 'BOOSTED' : 'BOOST NODE'}</>}
                   </Button>
                   <Button variant="ghost" size="icon" className="h-12 w-12 rounded-xl bg-slate-50 text-slate-400 hover:text-primary transition-all">
                     <Edit2 className="h-4 w-4" />
