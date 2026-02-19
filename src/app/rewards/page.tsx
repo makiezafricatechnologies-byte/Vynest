@@ -3,19 +3,12 @@
 
 import { Header } from "@/components/layout/Header";
 import { Navbar } from "@/components/layout/Navbar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Trophy, Star, Target, Zap, Shield, Gift, Flame, ShoppingBag } from "lucide-react";
+import { Trophy, Star, Target, Zap, Shield, Gift, Flame, ShoppingBag, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-
-const LEADERBOARD = [
-  { rank: 1, name: "Alice Mwangi", points: 4250, avatar: "https://picsum.photos/seed/u1/100/100" },
-  { rank: 2, name: "John Doe", points: 3820, avatar: "https://picsum.photos/seed/u2/100/100" },
-  { rank: 3, name: "Sarah King", points: 3410, avatar: "https://picsum.photos/seed/u3/100/100" },
-  { rank: 4, name: "James Bond", points: 1420, avatar: "https://picsum.photos/seed/u4/100/100", me: true },
-  { rank: 5, name: "Peter Parker", points: 1200, avatar: "https://picsum.photos/seed/u5/100/100" },
-];
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
 
 const BADGES = [
   { name: "Early Bird", icon: Flame, color: "text-orange-500", bg: "bg-orange-100", earned: true },
@@ -26,88 +19,142 @@ const BADGES = [
 ];
 
 export default function RewardsPage() {
+  const { user } = useUser();
+  const db = useFirestore();
+
+  const studentRef = useMemoFirebase(() => 
+    (db && user) ? doc(db, "students", user.uid) : null, 
+    [db, user]
+  );
+  const { data: studentData, isLoading } = useDoc(studentRef);
+
+  const LEADERBOARD = [
+    { rank: 1, name: "Alice Mwangi", points: 4250, avatar: "https://picsum.photos/seed/u1/100/100" },
+    { rank: 2, name: "John Doe", points: 3820, avatar: "https://picsum.photos/seed/u2/100/100" },
+    { rank: 3, name: "Sarah King", points: 3410, avatar: "https://picsum.photos/seed/u3/100/100" },
+    { 
+      rank: 4, 
+      name: studentData?.name || user?.displayName || "Scholar", 
+      points: studentData?.pointsBalance || 0, 
+      avatar: studentData?.avatarUrl || user?.photoURL || "https://picsum.photos/seed/u4/100/100", 
+      me: true 
+    },
+    { rank: 5, name: "Peter Parker", points: 1200, avatar: "https://picsum.photos/seed/u5/100/100" },
+  ];
+
   return (
-    <div className="pb-24">
+    <div className="pb-24 bg-slate-50 min-h-screen font-body">
       <Header />
-      <main className="max-w-screen-xl mx-auto p-4 space-y-8">
+      <main className="max-w-screen-xl mx-auto p-6 space-y-12">
         {/* Points Header */}
-        <section className="text-center space-y-3 pt-6">
-          <div className="inline-flex items-center justify-center w-24 h-24 bg-amber-100 text-amber-500 rounded-full border-4 border-white shadow-xl">
-            <Trophy className="h-12 w-12" />
+        <section className="text-center space-y-4 pt-10">
+          <div className="relative inline-flex items-center justify-center w-32 h-32 bg-amber-50 text-amber-500 rounded-full border-8 border-white shadow-2xl transition-transform hover:scale-105 duration-500">
+            <Trophy className="h-16 w-16" />
+            <div className="absolute -top-2 -right-2 bg-primary text-white p-2 rounded-full shadow-lg">
+              <Star className="h-5 w-5 fill-current" />
+            </div>
           </div>
           <div className="space-y-1">
-            <h2 className="text-3xl font-headline font-bold">1,420 <span className="text-lg text-muted-foreground">pts</span></h2>
-            <p className="text-muted-foreground font-medium uppercase text-xs tracking-widest">Your Current Balance</p>
+            {isLoading ? (
+              <div className="flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-slate-300" /></div>
+            ) : (
+              <h2 className="text-6xl font-headline font-black tracking-tighter text-slate-900">
+                {studentData?.pointsBalance?.toLocaleString() || "0"} 
+                <span className="text-2xl text-slate-300 ml-2 font-body">PTS</span>
+              </h2>
+            )}
+            <p className="text-slate-400 font-black uppercase text-xs tracking-[0.4em]">Verified Merit Balance Node</p>
           </div>
         </section>
 
-        {/* Badges */}
-        <section className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-headline font-bold">Badges Unlocked</h3>
-            <span className="text-sm text-primary font-bold">View All</span>
+        {/* Badges Hub */}
+        <section className="space-y-8">
+          <div className="flex justify-between items-end px-2">
+            <h3 className="text-2xl font-black tracking-tight uppercase">Badges Unlocked</h3>
+            <span className="text-[10px] font-black text-primary uppercase tracking-widest cursor-pointer hover:underline">Sync All Nodes</span>
           </div>
-          <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+          <div className="flex gap-8 overflow-x-auto pb-6 scrollbar-hide px-2">
             {BADGES.map((badge, i) => (
-              <div key={i} className="flex flex-col items-center gap-2 shrink-0">
-                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${badge.earned ? badge.bg : 'bg-muted grayscale'} shadow-sm`}>
-                  <badge.icon className={`h-8 w-8 ${badge.earned ? badge.color : 'text-muted-foreground'}`} />
+              <div key={i} className="flex flex-col items-center gap-4 shrink-0 group">
+                <div className={`w-24 h-24 rounded-[2.5rem] flex items-center justify-center transition-all duration-500 shadow-sm ${badge.earned ? badge.bg + ' group-hover:scale-110 group-hover:shadow-xl' : 'bg-slate-100 grayscale opacity-40'}`}>
+                  <badge.icon className={`h-10 w-10 ${badge.earned ? badge.color : 'text-slate-400'}`} />
                 </div>
-                <span className={`text-[10px] font-bold ${badge.earned ? 'text-foreground' : 'text-muted-foreground'}`}>{badge.name}</span>
+                <span className={`text-[10px] font-black uppercase tracking-widest ${badge.earned ? 'text-slate-900' : 'text-slate-400'}`}>{badge.name}</span>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Leaderboard */}
-        <section className="space-y-4">
-          <h3 className="text-lg font-headline font-bold">Campus Leaderboard</h3>
-          <Card className="border-none shadow-md overflow-hidden bg-white">
+        {/* Leaderboard Hub */}
+        <section className="space-y-8">
+          <h3 className="text-2xl font-black tracking-tight uppercase px-2">Institutional Ranking</h3>
+          <Card className="rounded-[3rem] border-none shadow-sm overflow-hidden bg-white">
             <CardContent className="p-0">
-              {LEADERBOARD.map((user, i) => (
+              {LEADERBOARD.sort((a, b) => b.points - a.points).map((entry, i) => (
                 <div 
                   key={i} 
-                  className={`flex items-center justify-between p-4 border-b last:border-0 ${user.me ? 'bg-primary/5' : ''}`}
+                  className={`flex items-center justify-between p-8 border-b border-slate-50 last:border-0 transition-colors ${entry.me ? 'bg-amber-50/50' : 'hover:bg-slate-50/50'}`}
                 >
-                  <div className="flex items-center gap-4">
-                    <span className={`font-bold w-4 text-center ${i < 3 ? 'text-amber-500' : 'text-muted-foreground'}`}>{user.rank}</span>
-                    <Avatar className="h-10 w-10">
-                      <AvatarImage src={user.avatar} />
-                      <AvatarFallback>{user.name[0]}</AvatarFallback>
+                  <div className="flex items-center gap-6">
+                    <span className={`text-2xl font-black w-8 text-center ${i < 3 ? 'text-amber-500' : 'text-slate-300'}`}>{i + 1}</span>
+                    <Avatar className="h-16 w-16 border-4 border-white shadow-sm">
+                      <AvatarImage src={entry.avatar} className="object-cover" />
+                      <AvatarFallback className="bg-slate-100 text-slate-400 font-black">{entry.name[0]}</AvatarFallback>
                     </Avatar>
-                    <div className="space-y-0.5">
-                      <span className={`font-bold text-sm ${user.me ? 'text-primary' : ''}`}>{user.name}</span>
-                      {user.me && <Badge variant="secondary" className="text-[8px] h-4 bg-primary text-white">YOU</Badge>}
+                    <div className="space-y-1">
+                      <span className={`text-xl font-black tracking-tight ${entry.me ? 'text-primary' : 'text-slate-900'}`}>{entry.name}</span>
+                      {entry.me && (
+                        <div className="flex items-center gap-2">
+                          <Badge className="bg-primary border-none text-[8px] h-5 px-3 font-black uppercase tracking-widest">PRO SCHOLAR</Badge>
+                          <span className="text-[9px] font-black text-amber-500 uppercase tracking-widest">Sync Active</span>
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <span className="font-headline font-bold text-sm">{user.points} pts</span>
+                  <div className="text-right">
+                    <span className="text-2xl font-headline font-black tracking-tighter text-slate-900">{entry.points.toLocaleString()}</span>
+                    <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">PTS</p>
+                  </div>
                 </div>
               ))}
             </CardContent>
           </Card>
         </section>
 
-        {/* Earning Opportunities */}
-        <section className="space-y-4">
-          <h3 className="text-lg font-headline font-bold">How to earn more?</h3>
-          <div className="grid grid-cols-1 gap-3">
-            <Card className="border-none shadow-sm bg-primary text-white">
-              <CardContent className="p-4 flex justify-between items-center">
-                <div className="flex items-center gap-3">
-                  <Gift className="h-6 w-6" />
-                  <span className="font-bold">Book a Hostel</span>
+        {/* Merit Gigs */}
+        <section className="space-y-8 pb-10">
+          <h3 className="text-2xl font-black tracking-tight uppercase px-2">Earn Merit Nodes</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <Card className="rounded-[2.5rem] border-none shadow-sm bg-primary text-white p-10 hover:shadow-2xl transition-all group relative overflow-hidden">
+              <div className="relative z-10 flex justify-between items-center">
+                <div className="flex items-center gap-6">
+                  <div className="p-4 bg-white/20 rounded-2xl backdrop-blur-md">
+                    <Gift className="h-8 w-8" />
+                  </div>
+                  <div>
+                    <span className="font-black text-2xl tracking-tight">Sync Housing Hub</span>
+                    <p className="text-[10px] font-bold opacity-60 uppercase tracking-[0.2em] mt-1">20% Escrow Commitment</p>
+                  </div>
                 </div>
-                <Badge variant="secondary" className="bg-white/20 text-white border-none">+50 pts</Badge>
-              </CardContent>
+                <Badge className="bg-white/20 text-white border-none font-black text-xs h-10 px-6">+50 PTS</Badge>
+              </div>
+              <Zap className="absolute -right-8 -bottom-8 h-32 w-32 text-white opacity-5 group-hover:scale-125 transition-transform duration-1000" />
             </Card>
-            <Card className="border-none shadow-sm bg-accent text-white">
-              <CardContent className="p-4 flex justify-between items-center">
-                <div className="flex items-center gap-3">
-                  <ShoppingBag className="h-6 w-6" />
-                  <span className="font-bold">Marketplace Order</span>
+
+            <Card className="rounded-[2.5rem] border-none shadow-sm bg-slate-900 text-white p-10 hover:shadow-2xl transition-all group relative overflow-hidden">
+              <div className="relative z-10 flex justify-between items-center">
+                <div className="flex items-center gap-6">
+                  <div className="p-4 bg-white/20 rounded-2xl backdrop-blur-md">
+                    <ShoppingBag className="h-8 w-8" />
+                  </div>
+                  <div>
+                    <span className="font-black text-2xl tracking-tight">Marketplace Order</span>
+                    <p className="text-[10px] font-bold opacity-60 uppercase tracking-[0.2em] mt-1">Essential Sync Protocol</p>
+                  </div>
                 </div>
-                <Badge variant="secondary" className="bg-white/20 text-white border-none">+20 pts</Badge>
-              </CardContent>
+                <Badge className="bg-amber-500 text-white border-none font-black text-xs h-10 px-6">+20 PTS</Badge>
+              </div>
+              <Flame className="absolute -right-8 -bottom-8 h-32 w-32 text-white opacity-5 group-hover:scale-125 transition-transform duration-1000" />
             </Card>
           </div>
         </section>
