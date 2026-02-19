@@ -1,14 +1,15 @@
 
 "use client";
 
-import { Sidebar } from "@/components/landlord/Sidebar";
 import { Topbar } from "@/components/landlord/Topbar";
+import { LandlordNavbar } from "@/components/landlord/Navbar";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { Loader2, ShieldAlert, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/brand/Logo";
 
 export default function LandlordLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -30,13 +31,12 @@ export default function LandlordLayout({ children }: { children: React.ReactNode
     }
 
     // 2. If data is done loading and user is NOT a landlord, kick back to student dashboard
-    // CRITICAL: We skip this check if we are on the auth page to allow logout/role switching
     if (!isUserLoading && !isDataLoading && userData && userData.role !== 'landlord' && !pathname.includes('/auth')) {
       router.replace("/dashboard");
     }
   }, [user, isUserLoading, userData, isDataLoading, router, pathname]);
 
-  // Don't show the layout (sidebar/topbar) on the auth page
+  // Don't show the layout (navbar/topbar) on the auth page
   if (pathname.includes('/auth')) {
     return <>{children}</>;
   }
@@ -44,9 +44,15 @@ export default function LandlordLayout({ children }: { children: React.ReactNode
   // Handle loading states for the main dashboard
   if (isUserLoading || isDataLoading) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-50 gap-4">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="font-black text-xs uppercase tracking-[0.4em] text-slate-400">Synchronizing Landlord Hub...</p>
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#0F172A] gap-6">
+        <div className="relative">
+          <Logo size="lg" variant="light" className="bg-[#1E3A8A] rounded-[2rem] p-4 shadow-2xl animate-pulse" />
+          <div className="absolute inset-0 bg-[#FBBF24]/20 blur-3xl rounded-full -z-10" />
+        </div>
+        <div className="space-y-2 text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-[#FBBF24] mx-auto" />
+          <p className="font-black text-[10px] uppercase tracking-[0.5em] text-slate-400">Synchronizing Partner Hub 2026...</p>
+        </div>
       </div>
     );
   }
@@ -54,36 +60,40 @@ export default function LandlordLayout({ children }: { children: React.ReactNode
   // Verification Wall: Block access if the landlord isn't verified by Vynesto Admin
   if (userData && userData.role === 'landlord' && !userData.isVerified) {
     return (
-      <div className="min-h-screen bg-slate-50 font-body flex">
-        <Sidebar />
-        <div className="flex-1 ml-72 flex flex-col">
-          <Topbar />
-          <main className="flex-1 p-10 flex flex-col items-center justify-center text-center space-y-8">
-            <div className="w-24 h-24 bg-amber-50 text-amber-500 rounded-3xl flex items-center justify-center shadow-inner animate-pulse">
-              <ShieldAlert className="h-12 w-12" />
+      <div className="min-h-screen bg-slate-50 font-body flex flex-col pb-24">
+        <Topbar />
+        <main className="flex-1 p-10 flex flex-col items-center justify-center text-center space-y-10">
+          <div className="relative">
+            <div className="w-32 h-32 bg-amber-50 text-[#FBBF24] rounded-[3rem] flex items-center justify-center shadow-inner animate-pulse border-4 border-white">
+              <ShieldAlert className="h-16 w-16" />
             </div>
-            <div className="space-y-3 max-w-lg">
-              <h2 className="text-4xl font-black uppercase tracking-tight">Institutional Verification Pending</h2>
-              <p className="text-slate-400 font-medium leading-relaxed">Your partner hub is locked. A Vynesto admin must verify your documents and initialize your first listing (KES 1,000 fee node) before you can access the asset ledger.</p>
-            </div>
-            <Button variant="outline" className="h-14 px-8 rounded-xl font-black uppercase text-xs tracking-widest border-slate-200">
-              CONTACT SUPPORT HUB
+            <Sparkles className="absolute -top-2 -right-2 h-8 w-8 text-[#FBBF24] animate-bounce" />
+          </div>
+          <div className="space-y-4 max-w-xl">
+            <h2 className="text-5xl font-black uppercase tracking-tighter leading-tight">Institutional Verification Node Pending</h2>
+            <p className="text-slate-400 font-medium text-lg leading-relaxed px-6">Your partner hub is currently locked. A Vynesto admin must verify your credentials and initialize your first asset listing (KES 1,000 node) before the ledger unlocks.</p>
+          </div>
+          <div className="flex gap-4">
+            <Button className="h-16 px-10 rounded-2xl bg-slate-900 text-white font-black uppercase text-xs tracking-widest shadow-xl hover:bg-[#1E3A8A] transition-all">
+              INITIALIZE FIRST LISTING
             </Button>
-          </main>
-        </div>
+            <Button variant="outline" className="h-16 px-10 rounded-2xl border-slate-200 font-black uppercase text-xs tracking-widest bg-white">
+              SUPPORT HUB
+            </Button>
+          </div>
+        </main>
+        <LandlordNavbar />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 font-body flex">
-      <Sidebar />
-      <div className="flex-1 ml-72 flex flex-col">
-        <Topbar />
-        <main className="flex-1">
-          {children}
-        </main>
-      </div>
+    <div className="min-h-screen bg-slate-50 font-body flex flex-col pb-24">
+      <Topbar />
+      <main className="flex-1">
+        {children}
+      </main>
+      <LandlordNavbar />
     </div>
   );
 }
