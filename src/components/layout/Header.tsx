@@ -34,8 +34,8 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-xl border-b h-16 flex items-center shadow-sm">
       <div className="max-w-screen-2xl mx-auto px-4 md:px-6 w-full flex items-center justify-between gap-4">
         
-        {/* Logo Node */}
-        <Link href="/" className="flex items-center gap-2 group shrink-0">
+        {/* Logo Node - Intelligent Routing */}
+        <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 group shrink-0">
           <Logo size="sm" className="h-8 w-8 group-hover:rotate-12 transition-all" />
           <div className="hidden sm:flex flex-col">
             <span className="font-headline font-black text-[10px] tracking-tight text-slate-900 uppercase leading-none">VYNESTO</span>
@@ -56,7 +56,7 @@ export function Header() {
           </form>
         </div>
 
-        {/* Identity Node */}
+        {/* Identity Node - Profile Sync */}
         <div className="flex items-center gap-2 shrink-0">
           <Button variant="ghost" size="icon" className="relative h-9 w-9 rounded-full text-slate-600 hidden sm:flex">
             <Bell className="h-4 w-4" />
@@ -64,7 +64,7 @@ export function Header() {
           </Button>
 
           {user ? (
-            <Link href="/profile" className="flex items-center gap-2 group">
+            <Link href="/dashboard" className="flex items-center gap-2 group">
               <div className="hidden xl:flex flex-col text-right">
                 <p className="text-[9px] font-black text-slate-900 leading-none">
                   {studentData?.name?.split(' ')[0] || "Scholar"}
