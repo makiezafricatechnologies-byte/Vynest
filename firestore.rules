@@ -7,40 +7,29 @@ service cloud.firestore {
       return request.auth != null;
     }
     
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+    function getUserData() {
+      return get(/databases/$(database)/documents/students/$(request.auth.uid)).data;
     }
 
-    match /students/{studentId} {
+    function isLandlord() {
+      return isSignedIn() && (getUserData().role == 'landlord' || getUserData().isLandlord == true);
+    }
+
+    match /students/{userId} {
       allow read: if isSignedIn();
-      allow write: if isOwner(studentId);
+      allow write: if isSignedIn() && request.auth.uid == userId;
     }
 
-    match /posts/{postId} {
+    match /properties/{propertyId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
-      allow update: if isSignedIn(); // Allow liking/commenting increments
-      allow delete: if isOwner(resource.data.studentId);
-
-      match /comments/{commentId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn();
-        allow delete: if isOwner(resource.data.studentId);
-      }
+      allow create: if isLandlord();
+      allow update, delete: if isLandlord() && resource.data.landlordId == request.auth.uid;
     }
 
-    match /stories/{storyId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
-      allow update: if isSignedIn();
-      allow delete: if isOwner(resource.data.studentId);
-    }
-
-    match /messages/{convId}/chats/{msgId} {
-      // Robust split-based ownership check for conversation nodes
-      // Handles X_Y format where X and Y are UIDs
-      allow read: if isSignedIn() && (convId.split('_')[0] == request.auth.uid || convId.split('_')[1] == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+    match /bookings/{bookingId} {
+      allow read: if isSignedIn() && (request.auth.uid == resource.data.studentId || request.auth.uid == resource.data.landlordId);
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (request.auth.uid == resource.data.studentId || request.auth.uid == resource.data.landlordId);
     }
 
     match /events/{eventId} {
@@ -51,11 +40,31 @@ service cloud.firestore {
     match /emergency_requests/{requestId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn();
-      allow update: if isOwner(resource.data.studentId);
+      allow update: if isSignedIn();
     }
 
     match /receipts/{receiptId} {
-      allow read: if isSignedIn() && (request.auth.uid == resource.data.scholarId);
+      allow read: if isSignedIn() && (request.auth.uid == resource.data.scholarId || request.auth.uid == resource.data.landlordId);
+      allow create: if isSignedIn();
+    }
+
+    match /posts/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && resource.data.studentId == request.auth.uid;
+      
+      match /comments/{commentId} {
+        allow read, create: if isSignedIn();
+      }
+    }
+
+    match /stories/{storyId} {
+      allow read, create: if isSignedIn();
+      allow delete: if isSignedIn() && resource.data.studentId == request.auth.uid;
+    }
+
+    match /messages/{convId}/chats/{msgId} {
+      allow read: if isSignedIn() && (convId.split('_')[0] == request.auth.uid || convId.split('_')[1] == request.auth.uid);
       allow create: if isSignedIn();
     }
     

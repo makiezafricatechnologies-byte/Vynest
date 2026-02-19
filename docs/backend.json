@@ -8,76 +8,64 @@
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
-        "username": { "type": "string", "description": "Customizable scholar designation for the inbox." },
+        "username": { "type": "string" },
         "email": { "type": "string", "format": "email" },
-        "phone": { "type": "string" },
-        "admissionNo": { "type": "string" },
-        "dob": { "type": "string" },
-        "institution": { "type": "string" },
-        "course": { "type": "string" },
+        "role": { "type": "string", "enum": ["student", "landlord", "admin"] },
         "pointsBalance": { "type": "number" },
         "walletBalance": { "type": "number" },
-        "inboxLockEnabled": { "type": "boolean", "description": "Toggle for biometric passkey protection." },
-        "verifiedStatus": { "type": "string", "enum": ["unverified", "pending", "verified"] },
-        "avatarUrl": { "type": "string" },
-        "gpsLocation": {
+        "institution": { "type": "string" },
+        "isVerified": { "type": "boolean" }
+      }
+    },
+    "Landlord": {
+      "title": "Landlord",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "default": "landlord" },
+        "isVerified": { "type": "boolean" },
+        "institutionPartner": { "type": "string" },
+        "payoutDetails": { "type": "object" }
+      }
+    },
+    "Property": {
+      "title": "Property",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "landlordId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "location": {
           "type": "object",
           "properties": {
             "lat": { "type": "number" },
-            "lng": { "type": "number" }
+            "lng": { "type": "number" },
+            "address": { "type": "string" }
           }
         },
-        "emergencyContacts": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": { "type": "string" },
-              "relationship": { "type": "string" },
-              "phone": { "type": "string" }
-            }
-          }
-        }
+        "amenities": { "type": "array", "items": { "type": "string" } },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "verificationStatus": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "availability": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
       }
     },
-    "Post": {
-      "title": "Social Post",
+    "Booking": {
+      "title": "Booking",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
+        "propertyId": { "type": "string" },
         "studentId": { "type": "string" },
-        "studentName": { "type": "string" },
-        "studentAvatar": { "type": "string" },
-        "caption": { "type": "string" },
-        "imageUrl": { "type": "string" },
-        "videoUrl": { "type": "string" },
-        "type": { "type": "string", "enum": ["image", "video"] },
-        "likes": { "type": "array", "items": { "type": "string" } },
-        "timestamp": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Comment": {
-      "title": "Post Comment",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "studentId": { "type": "string" },
-        "studentName": { "type": "string" },
-        "text": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Message": {
-      "title": "Private Message",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "senderId": { "type": "string" },
-        "senderName": { "type": "string" },
-        "receiverId": { "type": "string" },
-        "content": { "type": "string" },
-        "type": { "type": "string", "enum": ["text", "image", "story_reply"] },
-        "timestamp": { "type": "string", "format": "date-time" }
+        "landlordId": { "type": "string" },
+        "depositAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
       }
     }
   },
@@ -87,31 +75,24 @@
   "firestore": {
     "structure": [
       {
-        "path": "/students/{studentId}",
+        "path": "/users/{userId}",
         "definition": {
           "entityName": "Student",
-          "description": "Scholar profile and balances."
+          "description": "Unified user document for role-based access."
         }
       },
       {
-        "path": "/posts/{postId}",
+        "path": "/properties/{propertyId}",
         "definition": {
-          "entityName": "Post",
-          "description": "Campus social feed entries readable by all scholars."
+          "entityName": "Property",
+          "description": "Housing listings managed by landlords."
         }
       },
       {
-        "path": "/posts/{postId}/comments/{commentId}",
+        "path": "/bookings/{bookingId}",
         "definition": {
-          "entityName": "Comment",
-          "description": "Real-time engagement nodes for social broadcasts."
-        }
-      },
-      {
-        "path": "/messages/{conversationId}/chats/{messageId}",
-        "definition": {
-          "entityName": "Message",
-          "description": "Secure scholar-to-scholar DM nodes."
+          "entityName": "Booking",
+          "description": "Reservation records between students and landlords."
         }
       }
     ]
