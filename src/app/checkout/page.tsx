@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -9,8 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CreditCard, ShoppingBag, Bed, ArrowRight, ShieldCheck, Receipt, MapPin, Loader2 } from 'lucide-react';
 import { initializePaystackPayment } from '@/services/paystack-service';
-import { useUser, useFirestore } from '@/firebase';
-import { doc, setDoc, serverTimestamp, collection, addDoc } from 'firebase/firestore';
+import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, setDoc, serverTimestamp, collection, addDoc, updateDoc, increment } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -30,10 +31,20 @@ export default function CheckoutPage() {
   const [showReceipt, setShowReceipt] = useState(false);
   const [receiptData, setReceiptData] = useState<any>(null);
 
+  const studentRef = useMemoFirebase(() => 
+    (db && user) ? doc(db, "students", user.uid) : null, 
+    [db, user]
+  );
+
   const handlePayment = () => {
     if (!user?.email) {
       toast({ title: "Auth Required", description: "Please sync your scholar identity.", variant: "destructive" });
       router.push('/auth');
+      return;
+    }
+
+    if (amount <= 0) {
+      toast({ title: "Invalid Amount", description: "Synchronization hub requires a valid value.", variant: "destructive" });
       return;
     }
 
@@ -66,6 +77,14 @@ export default function CheckoutPage() {
               amountPaid: amount,
               reference: reference,
               createdAt: serverTimestamp()
+            });
+          }
+
+          // Reward scholar with merit points for transactions (1 point per 100 KES)
+          if (studentRef) {
+            await updateDoc(studentRef, {
+              pointsBalance: increment(Math.floor(amount / 100)),
+              updatedAt: new Date().toISOString()
             });
           }
 
