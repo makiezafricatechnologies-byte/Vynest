@@ -1,44 +1,176 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    /**
+     * Vynesto Student Portal Security Rules
+     *
+     * CORE PHILOSOPHY:
+     * This ruleset implements a strict user-ownership and role-based access model. 
+     * Authorization is primarily determined by path-based ownership or denormalized 
+     * owner IDs within documents to ensure high performance and avoid deep nesting lookups.
+     *
+     * DATA STRUCTURE:
+     * 1. User-Specific Data: Nested under `/students/{studentId}/...`. 
+     *    This includes bookings, orders, reviews, and transactions.
+     * 2. Public/Searchable Data: Top-level collections for Properties, Products, and Gigs. 
+     *    These are publicly readable but only writeable by their respective creators 
+     *    (Landlords, Vendors, Employers).
+     * 3. Profile Data: Flat top-level collections for different user types 
+     *    (Students, Landlords, Vendors, Employers) keyed by their Auth UID.
+     *
+     * KEY SECURITY DECISIONS:
+     * - Authorization Independence: Documents contain internal ID fields (e.g., landlordId) 
+     *   to allow rules to validate ownership without fetching parent or related documents.
+     * - Ownership Consistency: Rules enforce that the authenticated user's ID matches 
+     *   the data being written, preventing identity spoofing.
+     * - Destructive Guardrails: All updates and deletes require explicit verification 
+     *   that the document exists and belongs to the requester.
+     */
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the user is authenticated. */
     function isSignedIn() {
       return request.auth != null;
     }
 
+    /** @description Checks if the user's UID matches the provided ID. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    /** @description Checks if the user owns the existing document for updates/deletes. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /** @description Enforces immutability of a field during update. */
+    function isUnchanged(field) {
+      return request.resource.data[field] == resource.data[field];
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Student profile management.
+     * @path /students/{studentId}
+     * @allow (create) if auth.uid matches studentId.
+     * @deny (read) if auth.uid does not match studentId.
+     * @principle Ownership and Self-Creation.
+     */
     match /students/{studentId} {
-      allow get, list: if isSignedIn();
-      allow create: if isOwner(studentId);
-      allow update: if isOwner(studentId);
-      allow delete: if false;
+      allow get, list: if isOwner(studentId);
+      allow create: if isOwner(studentId) && request.resource.data.id == studentId;
+      allow update: if isExistingOwner(studentId) && isUnchanged('id');
+      allow delete: if isExistingOwner(studentId);
+
+      /**
+       * @description User-owned subcollections (Bookings, Reviews, Orders, etc.).
+       * @path /students/{studentId}/{subcollection}/{docId}
+       * @allow (list) if the student owns the parent path.
+       * @deny (write) if the studentId in path does not match auth.uid.
+       * @principle Hierarchical Path-based Ownership.
+       */
+      match /{allSubcollections=**} {
+        allow get, list: if isOwner(studentId);
+        allow create: if isOwner(studentId);
+        allow update, delete: if isExistingOwner(studentId);
+      }
     }
 
-    match /emergency_requests/{requestId} {
-      allow get, list: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
-      allow update: if isSignedIn();
+    /**
+     * @description Landlord profile management.
+     * @path /landlords/{landlordId}
+     * @allow (get) if auth.uid matches landlordId.
+     * @deny (update) if attempting to change another landlord's profile.
+     * @principle Ownership.
+     */
+    match /landlords/{landlordId} {
+      allow get, list: if isOwner(landlordId);
+      allow create: if isOwner(landlordId) && request.resource.data.id == landlordId;
+      allow update: if isExistingOwner(landlordId) && isUnchanged('id');
+      allow delete: if isExistingOwner(landlordId);
     }
 
-    match /posts/{postId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn() && resource.data.studentId == request.auth.uid;
+    /**
+     * @description Vendor profile management.
+     * @path /vendors/{vendorId}
+     * @allow (create) if auth.uid matches vendorId.
+     * @principle Ownership.
+     */
+    match /vendors/{vendorId} {
+      allow get, list: if isOwner(vendorId);
+      allow create: if isOwner(vendorId) && request.resource.data.id == vendorId;
+      allow update: if isExistingOwner(vendorId) && isUnchanged('id');
+      allow delete: if isExistingOwner(vendorId);
     }
 
-    match /receipts/{receiptId} {
-      allow get, list: if isSignedIn() && resource.data.scholarId == request.auth.uid;
-      allow create: if isSignedIn();
+    /**
+     * @description Employer profile management.
+     * @path /employers/{employerId}
+     * @allow (get) if authenticated.
+     * @principle Ownership.
+     */
+    match /employers/{employerId} {
+      allow get, list: if isOwner(employerId);
+      allow create: if isOwner(employerId) && request.resource.data.id == employerId;
+      allow update: if isExistingOwner(employerId) && isUnchanged('id');
+      allow delete: if isExistingOwner(employerId);
     }
-    
-    match /bookings/{bookingId} {
-      allow get, list: if isSignedIn();
-      allow create, update: if isSignedIn();
+
+    /**
+     * @description Property listings: Publicly viewable, managed by owners.
+     * @path /properties/{propertyId}
+     * @allow (list) for all users.
+     * @allow (create) if request.auth.uid matches the landlordId in data.
+     * @principle Public Read with Owner-Only Writes.
+     */
+    match /properties/{propertyId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.landlordId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.landlordId) && isUnchanged('landlordId');
+      allow delete: if isExistingOwner(resource.data.landlordId);
     }
+
+    /**
+     * @description Product listings: Publicly viewable, managed by vendors.
+     * @path /products/{productId}
+     * @allow (get) for any visitor.
+     * @deny (delete) if requester is not the vendorId.
+     * @principle Public Read with Owner-Only Writes.
+     */
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.vendorId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.vendorId) && isUnchanged('vendorId');
+      allow delete: if isExistingOwner(resource.data.vendorId);
+    }
+
+    /**
+     * @description Gig listings: Publicly viewable, managed by employers.
+     * @path /gigs/{gigId}
+     * @allow (create) if employerId in data matches auth.uid.
+     * @principle Public Read with Owner-Only Writes.
+     */
+    match /gigs/{gigId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.employerId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.employerId) && isUnchanged('employerId');
+      allow delete: if isExistingOwner(resource.data.employerId);
+    }
+
+    /**
+     * @description Reward badges: Globally readable, write-restricted.
+     * @path /badges/{badgeId}
+     * @allow (list) for all users.
+     * @deny (write) for all users (Admin only via Backend/Console).
+     * @principle Static Global Data.
+     */
+    match /badges/{badgeId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
   }
 }
