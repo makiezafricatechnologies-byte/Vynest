@@ -23,46 +23,65 @@
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
     --ring: 262.1 83.3% 57.8%;
-    --radius: 1rem;
+    --radius: 0.75rem;
   }
 }
 
 @layer base {
   * { @apply border-border; }
-  body { @apply bg-background text-foreground antialiased font-body selection:bg-primary/20 text-sm; }
-  h1, h2, h3, h4 { @apply font-headline font-black tracking-tight; }
+  
+  html, body {
+    @apply h-full overflow-x-hidden;
+    scroll-behavior: smooth;
+  }
+
+  body { 
+    @apply bg-background text-foreground antialiased font-body selection:bg-primary/20 text-[13px] leading-snug; 
+  }
+  
+  h1 { @apply font-headline font-black tracking-tight text-3xl md:text-4xl lg:text-5xl; }
+  h2 { @apply font-headline font-black tracking-tight text-2xl md:text-3xl; }
+  h3 { @apply font-headline font-black tracking-tight text-xl md:text-2xl; }
+  h4 { @apply font-headline font-black tracking-tight text-lg; }
 }
 
-/* Custom Scrollbar */
+/* Smart Card Utilities */
+.smart-card {
+  @apply rounded-2xl border-none bg-white shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden;
+}
+
+.visa-card-gradient {
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+}
+
+/* Responsive Overrides */
+@media (max-width: 640px) {
+  .container {
+    @apply px-4;
+  }
+}
+
+/* Custom Scrollbar - Minimalist */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
 }
 ::-webkit-scrollbar-track {
   @apply bg-transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors;
+  @apply bg-slate-200 rounded-full hover:bg-slate-300;
 }
 
 @keyframes sos-pulse {
   0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
-  70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(220, 38, 38, 0); }
+  70% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
   100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
 }
 
 .animate-sos-pulse {
-  animation: sos-pulse 1.2s infinite cubic-bezier(0.66, 0, 0, 1);
-}
-
-.glass-card {
-  @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-sm;
+  animation: sos-pulse 1.5s infinite cubic-bezier(0.66, 0, 0, 1);
 }
 
 .tab-bar-safe {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.smart-card {
-  @apply rounded-3xl border-none bg-white shadow-sm hover:shadow-md transition-all duration-300;
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
 }

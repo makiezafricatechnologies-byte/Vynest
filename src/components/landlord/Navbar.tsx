@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -46,16 +45,16 @@ export function LandlordNavbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 min-w-[75px] group relative",
+                  "flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 min-w-[70px] md:min-w-[100px] group relative",
                   isActive 
                     ? "text-[#FBBF24] bg-[#1E3A8A] shadow-inner" 
                     : "text-slate-400 hover:text-white hover:bg-white/5"
                 )}
               >
-                <Icon className={cn("h-5 w-5 mb-1 transition-transform", isActive && "scale-110", "group-hover:scale-110")} />
+                <Icon className={cn("h-4 w-4 mb-1 transition-transform", isActive && "scale-110", "group-hover:scale-110")} />
                 <span className="text-[8px] font-black uppercase tracking-tighter whitespace-nowrap">{item.label}</span>
                 {isActive && (
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-1 bg-[#FBBF24] rounded-b-full shadow-[0_0_10px_#FBBF24]" />
+                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-[#FBBF24] rounded-b-full shadow-[0_0_8px_#FBBF24]" />
                 )}
               </Link>
             );

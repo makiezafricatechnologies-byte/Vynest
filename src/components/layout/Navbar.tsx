@@ -35,7 +35,7 @@ export function Navbar() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl border-t px-2 py-2 tab-bar-safe shadow-lg">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-t px-2 py-2 tab-bar-safe shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
       <ScrollArea className="w-full">
         <div className="max-w-screen-xl mx-auto flex justify-between items-center gap-1 px-2">
           {navItems.map((item) => {
@@ -47,7 +47,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 min-w-[65px] group",
+                  "flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 min-w-[60px] md:min-w-[80px] group",
                   isActive ? "text-primary bg-primary/5 shadow-inner" : "text-slate-400 hover:text-primary",
                   item.variant === 'danger' && !isActive && "text-rose-500",
                   item.variant === 'danger' && isActive && "bg-rose-500 text-white shadow-md shadow-rose-100"
