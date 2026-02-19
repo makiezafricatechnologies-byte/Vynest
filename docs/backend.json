@@ -57,6 +57,21 @@
         },
         "priority": { "type": "string", "enum": ["high", "critical"] }
       }
+    },
+    "Post": {
+      "title": "Post",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentAvatar": { "type": "string" },
+        "caption": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "likes": { "type": "array", "items": { "type": "string" } },
+        "comments": { "type": "array", "items": { "type": "object" } },
+        "timestamp": { "type": "string" }
+      }
     }
   },
   "auth": {
@@ -66,7 +81,7 @@
     "structure": [
       { "path": "/students/{studentId}", "definition": { "entityName": "Student", "description": "Student profile with institution mapping." } },
       { "path": "/emergency_requests/{requestId}", "definition": { "entityName": "EmergencyRequest", "description": "Global active SOS requests for admin monitoring." } },
-      { "path": "/students/{studentId}/emergency_alerts/{alertId}", "definition": { "entityName": "EmergencyAlert", "description": "Personal SOS history." } }
+      { "path": "/posts/{postId}", "definition": { "entityName": "Post", "description": "Campus social feed posts." } }
     ]
   }
 }
