@@ -13,7 +13,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { 
   CreditCard, Wallet, ShoppingBag, Bed, ArrowRight, 
   ShieldCheck, Receipt, MapPin, Loader2, Gift, 
-  Download, Mail, CheckCircle2, Ticket, Sparkles
+  Download, Mail, CheckCircle2, Ticket, Sparkles, Printer,
+  FileText, ChevronRight
 } from 'lucide-react';
 import { initializePaystackPayment } from '@/services/paystack-service';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
@@ -49,8 +50,9 @@ export default function CheckoutPage() {
   );
   const { data: studentData } = useDoc(studentRef);
 
+  // Conversion: 10 Points = 1 KES
   const pointsValue = (studentData?.pointsBalance || 0) / 10;
-  const promoDiscount = isPromoApplied ? originalAmount * 0.1 : 0; // 10% discount
+  const promoDiscount = isPromoApplied ? originalAmount * 0.1 : 0; 
   const finalAmount = Math.max(0, originalAmount - (usePoints ? pointsValue : 0) - promoDiscount);
 
   const handleApplyPromo = () => {
@@ -68,13 +70,18 @@ export default function CheckoutPage() {
         id: reference,
         scholarId: user?.uid,
         scholarName: studentData?.name || user?.displayName || "Scholar",
+        scholarEmail: user?.email,
         type: type,
         itemName: name,
         amount: finalAmount,
+        baseAmount: originalAmount,
         pointsUsed: usePoints ? studentData?.pointsBalance : 0,
+        pointsValue: usePoints ? pointsValue : 0,
+        promoDiscount: promoDiscount,
         method: method,
         date: new Date().toISOString(),
         reference: reference,
+        orderId: `VYN-${Math.random().toString(36).substring(7).toUpperCase()}`,
         message: "Your academic progress is our priority. This transaction brings you one step closer to complete synchronization. Keep thriving, scholar. - CEO Hon. Ezra Maina"
       };
       
@@ -94,6 +101,7 @@ export default function CheckoutPage() {
       if (studentRef) {
         const updates: any = {
           updatedAt: new Date().toISOString(),
+          // Earn points on final amount spent (1 point per 100 KES)
           pointsBalance: usePoints ? 0 : increment(Math.floor(finalAmount / 100))
         };
         if (method === 'Vynesto Wallet') {
@@ -143,75 +151,114 @@ export default function CheckoutPage() {
     }
   };
 
-  const SmartReceipt = ({ data }: { data: any }) => (
-    <div className="p-10 space-y-10 bg-white font-body relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-3 bg-primary h-full" />
-      <div className="flex justify-between items-start border-b border-slate-100 pb-8">
+  const JumiaStyleReceipt = ({ data }: { data: any }) => (
+    <div className="bg-white text-slate-900 p-0 rounded-[2rem] overflow-hidden flex flex-col min-h-[600px] shadow-2xl">
+      {/* Header */}
+      <div className="bg-slate-900 p-8 flex justify-between items-center text-white">
         <div className="flex items-center gap-4">
-          <Logo size="md" />
+          <Logo size="md" variant="light" className="bg-primary rounded-xl p-2" />
           <div>
-            <h3 className="font-headline font-black text-slate-900 text-3xl tracking-tighter uppercase leading-none">VYNESTO</h3>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mt-2">Smart Receipt v2.6</p>
+            <h2 className="text-2xl font-headline font-black tracking-tighter uppercase leading-none">VYNESTO</h2>
+            <p className="text-[8px] font-black tracking-[0.4em] opacity-60 uppercase mt-1">Order Confirmation</p>
           </div>
         </div>
-        <div className="text-right space-y-2">
-          <Badge className="bg-emerald-100 text-emerald-700 border-none font-black text-[10px] h-8 px-6 mb-4 uppercase tracking-widest">SUCCESSFUL SYNC</Badge>
-          <p className="text-xs font-black text-slate-900 uppercase tracking-widest">REF: {data.reference}</p>
-          <p className="text-[10px] font-bold text-slate-400 uppercase">{new Date(data.date).toLocaleDateString()}</p>
+        <div className="text-right">
+          <p className="text-[10px] font-black uppercase opacity-40">ORDER ID</p>
+          <p className="text-lg font-black tracking-tighter">{data.orderId}</p>
         </div>
       </div>
-      
-      <div className="space-y-8">
-        <div className="space-y-2">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Authorized Scholar</p>
-          <h4 className="text-xl font-black text-slate-900 tracking-tight">{data.scholarName}</h4>
+
+      <div className="p-10 flex-1 space-y-8">
+        {/* Status Badge */}
+        <div className="flex justify-center">
+          <Badge className="bg-emerald-500 text-white border-none px-6 py-2 rounded-full font-black text-xs tracking-widest flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4" /> PAYMENT SUCCESSFUL
+          </Badge>
         </div>
 
-        <div className="bg-slate-50 p-8 rounded-[2.5rem] space-y-6 shadow-inner">
-          <div className="flex justify-between text-sm font-bold text-slate-600">
-            <span>Item: {data.itemName}</span>
-            <span>KSh {originalAmount.toLocaleString()}</span>
+        {/* Customer & Payment Info */}
+        <div className="grid grid-cols-2 gap-8 border-b border-slate-100 pb-8">
+          <div className="space-y-2">
+            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Scholar Details</p>
+            <p className="font-black text-sm">{data.scholarName}</p>
+            <p className="text-xs text-slate-500">{data.scholarEmail}</p>
           </div>
-          {data.pointsUsed > 0 && (
-            <div className="flex justify-between text-sm font-bold text-rose-500">
-              <span>Merit Points Applied ({data.pointsUsed})</span>
-              <span>- KSh {(data.pointsUsed/10).toLocaleString()}</span>
+          <div className="text-right space-y-2">
+            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Payment Method</p>
+            <p className="font-black text-sm">{data.method}</p>
+            <p className="text-xs text-slate-500">{new Date(data.date).toLocaleDateString()}</p>
           </div>
-          )}
-          {isPromoApplied && (
-            <div className="flex justify-between text-sm font-bold text-primary">
-              <span>Promo Synchronization</span>
-              <span>- KSh {promoDiscount.toLocaleString()}</span>
+        </div>
+
+        {/* Item List */}
+        <div className="space-y-4">
+          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Order Summary</p>
+          <div className="bg-slate-50 rounded-2xl p-6 space-y-4">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-white rounded-xl border flex items-center justify-center text-primary">
+                  {data.type === 'housing' ? <Bed className="h-6 w-6" /> : <ShoppingBag className="h-6 w-6" />}
+                </div>
+                <div>
+                  <p className="font-black text-sm">{data.itemName}</p>
+                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">{data.type} Synchronization</p>
+                </div>
+              </div>
+              <p className="font-black">KSh {data.baseAmount.toLocaleString()}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Totals */}
+        <div className="space-y-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-between text-xs font-bold text-slate-500">
+            <span>Subtotal</span>
+            <span>KSh {data.baseAmount.toLocaleString()}</span>
+          </div>
+          {data.pointsValue > 0 && (
+            <div className="flex justify-between text-xs font-black text-amber-500">
+              <span>Merit Points Discount</span>
+              <span>- KSh {data.pointsValue.toLocaleString()}</span>
             </div>
           )}
-          <div className="flex justify-between border-t border-slate-200 pt-6 text-4xl font-headline font-black text-slate-900">
-            <span>TOTAL</span>
-            <span>KSh {data.amount.toLocaleString()}</span>
-          </div>
-          <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center pt-2">
-            METHOD: {data.method}
+          {data.promoDiscount > 0 && (
+            <div className="flex justify-between text-xs font-black text-primary">
+              <span>Promo Synchronization</span>
+              <span>- KSh {data.promoDiscount.toLocaleString()}</span>
+            </div>
+          )}
+          <div className="flex justify-between items-end pt-4">
+            <p className="text-[10px] font-black text-slate-900 uppercase tracking-[0.2em]">Total Paid</p>
+            <p className="text-4xl font-headline font-black tracking-tighter text-slate-900">KSh {data.amount.toLocaleString()}</p>
           </div>
         </div>
 
-        <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-4 shadow-sm">
-          <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">Message from CEO Hon. Ezra Maina</p>
-          <p className="text-sm text-slate-700 leading-relaxed italic font-medium">
-            "{data.message}"
-          </p>
+        {/* Message */}
+        <div className="p-6 bg-slate-900 text-white rounded-[1.5rem] relative overflow-hidden group">
+          <p className="text-[8px] font-black text-primary uppercase tracking-[0.3em] mb-2">Message from CEO Hon. Ezra Maina</p>
+          <p className="text-[11px] leading-relaxed italic opacity-80">"{data.message}"</p>
+          <Sparkles className="absolute -right-4 -bottom-4 h-16 w-16 opacity-10 group-hover:scale-125 transition-transform duration-1000" />
         </div>
       </div>
-      
-      <div className="flex flex-col gap-4 pt-10">
-        <div className="flex gap-4">
-          <Button variant="outline" className="flex-1 h-14 rounded-2xl border-slate-200 font-black flex gap-3">
-            <Download className="h-5 w-5" /> DOWNLOAD
+
+      {/* Footer Actions */}
+      <div className="p-8 bg-slate-50 flex flex-col gap-3">
+        <div className="grid grid-cols-3 gap-3">
+          <Button variant="outline" className="h-12 rounded-xl font-black text-[10px] uppercase border-slate-200 bg-white">
+            <Download className="h-4 w-4 mr-2 text-primary" /> Download
           </Button>
-          <Button variant="outline" className="flex-1 h-14 rounded-2xl border-slate-200 font-black flex gap-3">
-            <Mail className="h-5 w-5" /> EMAIL ME
+          <Button variant="outline" className="h-12 rounded-xl font-black text-[10px] uppercase border-slate-200 bg-white">
+            <Printer className="h-4 w-4 mr-2 text-slate-400" /> Print
+          </Button>
+          <Button variant="outline" className="h-12 rounded-xl font-black text-[10px] uppercase border-slate-200 bg-white">
+            <Mail className="h-4 w-4 mr-2 text-emerald-500" /> Email
           </Button>
         </div>
-        <Button onClick={() => router.push('/dashboard')} className="w-full h-16 rounded-2xl bg-slate-900 text-white font-black tracking-widest uppercase text-xs shadow-xl">
-          Return to Hub
+        <Button 
+          onClick={() => router.push('/dashboard')}
+          className="w-full h-14 rounded-xl bg-slate-900 text-white font-black text-xs tracking-widest uppercase shadow-xl hover:bg-primary transition-all"
+        >
+          Finish Synchronization
         </Button>
       </div>
     </div>
@@ -222,29 +269,40 @@ export default function CheckoutPage() {
       <Header />
       <main className="max-w-6xl mx-auto p-6 space-y-12">
         <div className="pt-10 space-y-3">
-          <h1 className="text-6xl font-headline font-black tracking-tighter">Final Synchronization</h1>
-          <p className="text-slate-400 font-black uppercase text-xs tracking-widest">Verify your asset node before locking the transaction.</p>
+          <h1 className="text-5xl md:text-7xl font-headline font-black tracking-tighter">Final Sync</h1>
+          <p className="text-slate-400 font-black uppercase text-xs tracking-widest flex items-center gap-3">
+            <ShieldCheck className="h-4 w-4 text-primary" /> Verified Institutional Checkout
+          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-7 space-y-8">
-            <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10 space-y-8">
+            {/* Item Card */}
+            <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10">
               <div className="flex items-center gap-8">
-                <div className="h-24 w-24 rounded-[2rem] bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                <div className="h-24 w-24 rounded-[2rem] bg-slate-50 flex items-center justify-center text-primary shadow-inner border border-slate-100">
                   {type === 'housing' ? <Bed className="h-12 w-12" /> : <ShoppingBag className="h-12 w-12" />}
                 </div>
-                <div>
+                <div className="space-y-1">
                   <h3 className="text-3xl font-black tracking-tight leading-tight">{name}</h3>
-                  <p className="text-[10px] text-slate-400 font-black uppercase tracking-[0.3em] mt-2">{type} synchronization</p>
+                  <Badge variant="outline" className="border-slate-200 font-black text-[9px] px-4 py-1 uppercase tracking-widest bg-slate-50">
+                    {type} NODE
+                  </Badge>
                 </div>
               </div>
             </Card>
 
+            {/* Loyalty & Promo */}
             <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10 space-y-10">
               <div className="space-y-6">
-                <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 flex items-center gap-3">
-                  <Gift className="h-4 w-4 text-amber-500" /> Merit Synchronization
-                </h4>
+                <div className="flex justify-between items-center">
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 flex items-center gap-3">
+                    <Gift className="h-4 w-4 text-amber-500" /> Merit Redemption
+                  </h4>
+                  <p className="text-[10px] font-black text-primary uppercase tracking-widest">
+                    Available: {studentData?.pointsBalance || 0} Points
+                  </p>
+                </div>
                 <div 
                   onClick={() => setUsePoints(!usePoints)}
                   className={cn(
@@ -257,34 +315,37 @@ export default function CheckoutPage() {
                       <Sparkles className="h-7 w-7" />
                     </div>
                     <div>
-                      <p className="font-black text-xl tracking-tight">Apply {studentData?.pointsBalance || 0} Points</p>
-                      <p className="text-xs font-bold text-slate-500">Value: KSh {pointsValue.toLocaleString()}</p>
+                      <p className="font-black text-xl tracking-tight">Redeem Merit Hub</p>
+                      <p className="text-xs font-bold text-slate-500">Value: - KSh {pointsValue.toLocaleString()}</p>
                     </div>
                   </div>
-                  {usePoints && <CheckCircle2 className="h-8 w-8 text-amber-500" />}
+                  <div className={cn("w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all", usePoints ? "border-amber-500 bg-amber-500 text-white" : "border-slate-200")}>
+                    {usePoints && <CheckCircle2 className="h-5 w-5" />}
+                  </div>
                 </div>
               </div>
 
               <div className="space-y-6">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 flex items-center gap-3">
-                  <Ticket className="h-4 w-4 text-primary" /> Promo Node
+                  <Ticket className="h-4 w-4 text-primary" /> Promo Synchronization
                 </h4>
                 <div className="flex gap-4">
                   <Input 
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value)}
-                    placeholder="Enter Institutional Code (e.g. VYNESTO2026)" 
-                    className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner font-black px-8"
+                    placeholder="Enter Code (e.g. VYNESTO2026)" 
+                    className="h-16 rounded-[1.5rem] bg-slate-50 border-none shadow-inner font-black px-8 focus-visible:ring-primary"
                   />
-                  <Button onClick={handleApplyPromo} className="h-16 px-10 rounded-[1.5rem] bg-slate-900 text-white font-black hover:bg-primary transition-all">
-                    APPLY
+                  <Button onClick={handleApplyPromo} className="h-16 px-10 rounded-[1.5rem] bg-slate-900 text-white font-black hover:bg-primary transition-all shadow-xl">
+                    SYNC
                   </Button>
                 </div>
               </div>
             </Card>
 
+            {/* Payment Options */}
             <Card className="rounded-[3rem] border-none shadow-sm bg-white p-10 space-y-8">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Payment Protocol</h4>
+              <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Select Liquidity Node</h4>
               <RadioGroup value={paymentMethod} onValueChange={(v: any) => setPaymentMethod(v)} className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className={cn(
                   "relative p-8 rounded-[2.5rem] border-2 transition-all cursor-pointer group",
@@ -295,7 +356,9 @@ export default function CheckoutPage() {
                     <Wallet className={cn("h-10 w-10 mb-2 transition-colors", paymentMethod === 'wallet' ? "text-primary" : "text-slate-300")} />
                     <div>
                       <p className="font-black text-lg tracking-tight">Vynesto Wallet</p>
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Bal: KSh {studentData?.walletBalance?.toLocaleString() || "0"}</p>
+                      <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-1">
+                        Bal: KSh {studentData?.walletBalance?.toLocaleString() || "0"}
+                      </p>
                     </div>
                   </Label>
                   {paymentMethod === 'wallet' && <CheckCircle2 className="absolute top-6 right-6 h-6 w-6 text-primary" />}
@@ -309,8 +372,8 @@ export default function CheckoutPage() {
                   <Label htmlFor="mobile" className="cursor-pointer flex flex-col gap-4">
                     <CreditCard className={cn("h-10 w-10 mb-2 transition-colors", paymentMethod === 'mobile' ? "text-primary" : "text-slate-300")} />
                     <div>
-                      <p className="font-black text-lg tracking-tight">Mobile Payment</p>
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">M-Pesa / Card / Paystack</p>
+                      <p className="font-black text-lg tracking-tight">Mobile / Card</p>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Paystack Secure Hub</p>
                     </div>
                   </Label>
                   {paymentMethod === 'mobile' && <CheckCircle2 className="absolute top-6 right-6 h-6 w-6 text-primary" />}
@@ -319,28 +382,30 @@ export default function CheckoutPage() {
             </Card>
           </div>
 
-          <div className="lg:col-span-5 space-y-8">
+          <div className="lg:col-span-5">
             <Card className="rounded-[3.5rem] border-none shadow-2xl bg-white p-12 space-y-12 border-t-[16px] border-primary sticky top-32">
               <div className="space-y-6">
-                <div className="flex justify-between items-center text-sm font-bold text-slate-400 uppercase tracking-widest">
-                  <span>Base Synchronization</span>
+                <div className="flex justify-between items-center text-xs font-black text-slate-400 uppercase tracking-widest">
+                  <span>Subtotal Node</span>
                   <span>KSh {originalAmount.toLocaleString()}</span>
                 </div>
                 {usePoints && (
-                  <div className="flex justify-between items-center text-sm font-black text-amber-500 uppercase tracking-widest">
-                    <span>Merit Discount</span>
+                  <div className="flex justify-between items-center text-xs font-black text-amber-500 uppercase tracking-widest">
+                    <span>Merit Conversion</span>
                     <span>- KSh {pointsValue.toLocaleString()}</span>
                   </div>
                 )}
                 {isPromoApplied && (
-                  <div className="flex justify-between items-center text-sm font-black text-primary uppercase tracking-widest">
+                  <div className="flex justify-between items-center text-xs font-black text-primary uppercase tracking-widest">
                     <span>Promo Applied</span>
                     <span>- KSh {promoDiscount.toLocaleString()}</span>
                   </div>
                 )}
-                <div className="border-t pt-8 space-y-2">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] text-center">Final Hub Amount</p>
-                  <div className="text-6xl font-black tracking-tighter text-slate-900 text-center">KSh {finalAmount.toLocaleString()}</div>
+                <div className="border-t border-slate-100 pt-8 space-y-4">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] text-center">Total hub Commitment</p>
+                  <div className="text-7xl font-headline font-black tracking-tighter text-slate-900 text-center leading-none">
+                    KSh {finalAmount.toLocaleString()}
+                  </div>
                 </div>
               </div>
 
@@ -350,10 +415,10 @@ export default function CheckoutPage() {
                   disabled={isProcessing}
                   className="w-full h-24 rounded-[2.5rem] bg-primary hover:bg-primary/90 text-white font-black text-2xl shadow-3xl shadow-primary/20 active:scale-95 transition-all flex gap-4 items-center justify-center"
                 >
-                  {isProcessing ? <Loader2 className="h-10 w-10 animate-spin" /> : <>FINALIZE SYNC <ArrowRight className="h-8 w-8" /></>}
+                  {isProcessing ? <Loader2 className="h-10 w-10 animate-spin" /> : <>INITIALIZE SYNC <ArrowRight className="h-8 w-8" /></>}
                 </Button>
                 <div className="flex items-center justify-center gap-3 text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">
-                  <ShieldCheck className="h-5 w-5 text-emerald-500" /> Institutional Security Locked
+                  <ShieldCheck className="h-5 w-5 text-emerald-500" /> Institutional Encryption Active
                 </div>
               </div>
             </Card>
@@ -362,11 +427,11 @@ export default function CheckoutPage() {
       </main>
 
       <Dialog open={showReceipt} onOpenChange={setShowReceipt}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden rounded-[4rem] border-none shadow-3xl">
+        <DialogContent className="max-w-2xl p-0 overflow-hidden rounded-[2.5rem] border-none shadow-3xl">
           <DialogHeader className="hidden">
-            <DialogTitle>Smart Receipt</DialogTitle>
+            <DialogTitle>Vynesto Smart Receipt</DialogTitle>
           </DialogHeader>
-          {receiptData && <SmartReceipt data={receiptData} />}
+          {receiptData && <JumiaStyleReceipt data={receiptData} />}
         </DialogContent>
       </Dialog>
       <Navbar />

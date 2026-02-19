@@ -1,7 +1,7 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Search, User as UserIcon, Bell, MapPin, Loader2, Sparkles } from "lucide-react";
+import { Search, User as UserIcon, Bell, MapPin, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { Input } from "@/components/ui/input";
@@ -33,9 +33,7 @@ export function Header() {
           setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
           setIsLocating(false);
         },
-        (err) => {
-          setIsLocating(false);
-        }
+        () => setIsLocating(false)
       );
     }
   }, []);
@@ -49,38 +47,38 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b h-20 flex items-center shadow-sm font-body">
-      <div className="max-w-screen-2xl mx-auto px-6 w-full flex items-center justify-between gap-8">
+      <div className="max-w-screen-2xl mx-auto px-6 w-full flex items-center justify-between gap-4 md:gap-8">
         
-        {/* Left: Search Bar */}
-        <div className="flex-1 hidden lg:block">
+        {/* Left Section: Search or GPS (Adaptive) */}
+        <div className="flex-1 hidden md:block">
           <form onSubmit={handleSearch} className="relative group max-w-sm">
             <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
             <Input 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search hubs..." 
+              placeholder="Search scholar hubs..." 
               className="w-full h-11 pl-12 pr-4 rounded-xl bg-slate-50 border-none focus-visible:ring-primary focus-visible:bg-white transition-all font-bold text-sm shadow-inner"
             />
           </form>
         </div>
 
-        {/* Center: Small Smart Logo Identity */}
-        <Link href="/" className="flex items-center gap-3 group shrink-0">
-          <Logo size="sm" className="group-hover:scale-110 transition-transform duration-500" />
-          <div className="flex flex-col">
-            <span className="font-headline font-black text-lg tracking-tighter leading-none text-slate-900 uppercase">VYNESTO</span>
-            <span className="text-[7px] font-black text-primary uppercase tracking-[0.4em] mt-0.5">LEARN • THRIVE</span>
+        {/* Center: Brand Identity (Small & Forever) */}
+        <Link href="/" className="flex flex-col items-center group">
+          <Logo size="sm" className="group-hover:scale-110 transition-all duration-500" />
+          <div className="mt-1 flex flex-col items-center">
+            <span className="font-headline font-black text-[12px] tracking-tight text-slate-900 uppercase leading-none">VYNESTO</span>
+            <span className="text-[6px] font-black text-primary uppercase tracking-[0.4em] mt-0.5">EST 2026</span>
           </div>
         </Link>
 
-        {/* Right: GPS Status & Scholar Identity */}
-        <div className="flex-1 flex items-center justify-end gap-6">
-          {/* Live GPS Card */}
-          <div className="hidden md:flex items-center gap-3 bg-slate-50 border border-slate-100 px-4 py-2 rounded-xl shadow-sm">
+        {/* Right Section: Status & Scholar Profile */}
+        <div className="flex-1 flex items-center justify-end gap-3 md:gap-6">
+          {/* Live GPS Lock (Smart Indicator) */}
+          <div className="hidden sm:flex items-center gap-3 bg-slate-50 border border-slate-100 px-4 py-2 rounded-xl shadow-sm">
             {isLocating ? (
               <Loader2 className="h-3 w-3 animate-spin text-primary" />
             ) : location ? (
-              <MapPin className="h-3 w-3 text-emerald-500" />
+              <MapPin className="h-3 w-3 text-emerald-500 animate-pulse" />
             ) : (
               <MapPin className="h-3 w-3 text-slate-300" />
             )}
@@ -103,11 +101,11 @@ export function Header() {
                 <p className="text-xs font-black text-slate-900 leading-none group-hover:text-primary transition-colors">
                   {studentData?.name || user.displayName || "Scholar"}
                 </p>
-                <p className="text-[8px] font-black text-primary uppercase tracking-widest mt-1">Verified Hub</p>
+                <p className="text-[8px] font-black text-primary uppercase tracking-widest mt-1">Verified Node</p>
               </div>
-              <Avatar className="h-10 w-10 border-2 border-white shadow-xl group-hover:ring-2 group-hover:ring-primary/10 transition-all cursor-pointer">
+              <Avatar className="h-10 w-10 border-2 border-white shadow-xl group-hover:ring-2 group-hover:ring-primary/20 transition-all cursor-pointer">
                 <AvatarImage src={studentData?.avatarUrl || user.photoURL || ""} className="object-cover" />
-                <AvatarFallback className="bg-primary/5 text-primary font-bold text-xs uppercase">
+                <AvatarFallback className="bg-primary/10 text-primary font-bold text-xs uppercase">
                   {(studentData?.name?.[0] || user.displayName?.[0]) || <UserIcon className="h-4 w-4" />}
                 </AvatarFallback>
               </Avatar>
@@ -116,7 +114,7 @@ export function Header() {
             <Link href="/auth">
               <Button className="rounded-xl h-10 px-6 font-black bg-slate-900 text-white flex gap-2 shadow-xl hover:bg-primary transition-all text-xs">
                 <UserIcon className="h-4 w-4" />
-                Sync Account
+                Initialize Hub
               </Button>
             </Link>
           )}

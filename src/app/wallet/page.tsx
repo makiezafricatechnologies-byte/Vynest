@@ -7,7 +7,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
   Plus, TrendingUp, TrendingDown, Gift, ArrowRight,
-  ShieldCheck, BrainCircuit, CreditCard, Receipt, Loader2
+  ShieldCheck, BrainCircuit, CreditCard, Receipt, Loader2,
+  Trophy, Wallet as WalletIcon, Sparkles, User as UserIcon
 } from "lucide-react";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,7 @@ export default function WalletPage() {
     if (!user?.email) return;
     setIsProcessing(true);
     
-    const amount = 500;
+    const amount = 500; // Fixed top-up for demo
 
     initializePaystackPayment({
       email: user.email,
@@ -47,7 +48,7 @@ export default function WalletPage() {
               walletBalance: increment(amount),
               updatedAt: new Date().toISOString()
             });
-            toast({ title: "Sync Successful", description: `KSh ${amount} added to your hub balance.` });
+            toast({ title: "Sync Successful", description: `KSh ${amount} synchronized to your hub balance.` });
           }
         } catch (error) {
           toast({ variant: "destructive", title: "Sync Failure", description: "Balance update failed. Contact support." });
@@ -62,66 +63,24 @@ export default function WalletPage() {
     });
   };
 
-  const SmartReceipt = () => (
-    <div className="p-10 space-y-10 bg-white rounded-[3rem] font-body relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-3 bg-primary h-full" />
-      <div className="flex justify-between items-start border-b border-slate-100 pb-8">
-        <div className="flex items-center gap-4">
-          <Logo size="sm" />
-          <div className="space-y-1">
-            <h3 className="font-headline font-black text-primary text-2xl tracking-tighter leading-none">VYNESTO</h3>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Official Smart Receipt v2.6</p>
-          </div>
-        </div>
-        <div className="text-right space-y-2">
-          <p className="text-xs font-black text-slate-900 uppercase tracking-widest">REF: VYN-LATEST</p>
-          <p className="text-[10px] font-bold text-slate-400 uppercase">{new Date().toLocaleDateString()}</p>
-        </div>
-      </div>
-      
-      <div className="space-y-8">
-        <div className="bg-slate-50 p-8 rounded-[2rem] space-y-6 shadow-inner">
-          <div className="flex justify-between text-sm font-bold text-slate-600">
-            <span>Last Synchronization Event</span>
-            <span>Verified</span>
-          </div>
-          <div className="flex justify-between border-t border-slate-200 pt-6 text-3xl font-headline font-black text-slate-900">
-            <span>Hub Value</span>
-            <span>KSh {studentData?.walletBalance?.toLocaleString() || "0"}</span>
-          </div>
-        </div>
-
-        <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-4 shadow-sm">
-          <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">Message from CEO Hon. Ezra Maina</p>
-          <p className="text-sm text-slate-700 leading-relaxed italic font-medium">
-            "Your academic progress is our priority. Every transaction brings you one step closer to synchronization. Keep thriving, scholar."
-          </p>
-        </div>
-      </div>
-      
-      <div className="text-center pt-10">
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Validated via Vynesto Security Core</p>
-      </div>
-    </div>
-  );
-
   return (
     <div className="pb-24 bg-slate-50/50 min-h-screen font-body">
       <Header />
       <main className="max-w-screen-xl mx-auto p-6 space-y-12">
         <div className="pt-6 space-y-3">
-          <h1 className="text-5xl font-headline font-black tracking-tighter">Financial Hub</h1>
+          <h1 className="text-5xl md:text-7xl font-headline font-black tracking-tighter">Financial Hub</h1>
           <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Institutional Merit & Liquid Assets node</p>
         </div>
 
+        {/* The Merit Card */}
         <section className="flex justify-center">
           <div className="relative w-full max-w-md aspect-[1.586/1] visa-card-gradient rounded-[3rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] text-white group cursor-pointer transition-transform duration-700 hover:scale-[1.02]">
             <div className="relative z-10 h-full flex flex-col justify-between">
               <div className="flex justify-between items-start">
                 <div className="flex items-center gap-4">
-                  <Logo size="sm" variant="light" />
+                  <Logo size="sm" variant="light" className="bg-white/10 rounded-lg p-1" />
                   <div className="space-y-1">
-                    <p className="text-[10px] font-black tracking-[0.5em] opacity-60 uppercase leading-none">Merit Card</p>
+                    <p className="text-[10px] font-black tracking-[0.5em] opacity-60 uppercase leading-none">Merit Hub</p>
                     <h3 className="text-2xl font-headline font-black italic tracking-tighter leading-none">VYNESTO</h3>
                   </div>
                 </div>
@@ -132,25 +91,33 @@ export default function WalletPage() {
 
               <div className="space-y-8">
                 <div className="space-y-2">
-                  <p className="text-[10px] font-black opacity-50 uppercase tracking-widest">Points Balance</p>
-                  <p className="text-5xl font-mono font-black tracking-[0.2em]">{studentData?.pointsBalance?.toLocaleString() || "0"} <span className="text-xl font-body opacity-40">PTS</span></p>
+                  <p className="text-[10px] font-black opacity-50 uppercase tracking-widest">Loyalty Points</p>
+                  <p className="text-6xl font-mono font-black tracking-[0.2em] flex items-baseline gap-2">
+                    {studentData?.pointsBalance?.toLocaleString() || "0"} 
+                    <span className="text-xl font-body opacity-40">PTS</span>
+                  </p>
                 </div>
                 <div className="flex justify-between items-end">
                   <div className="space-y-2">
-                    <p className="text-[10px] font-black opacity-50 uppercase tracking-widest">Scholar Designation</p>
+                    <p className="text-[10px] font-black opacity-50 uppercase tracking-widest">Scholar Identity</p>
                     <p className="text-base font-black tracking-widest uppercase">{studentData?.name || user?.displayName || "SCHOLAR NAME"}</p>
                   </div>
                   <div className="flex flex-col items-end gap-3">
                     <ShieldCheck className="h-8 w-8 text-emerald-400" />
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/d/d6/Visa_2021.svg" className="h-5 w-auto brightness-0 invert opacity-40" alt="Visa" />
+                    <div className="flex gap-1">
+                       <div className="w-8 h-8 rounded-full bg-rose-500/80" />
+                       <div className="w-8 h-8 rounded-full bg-amber-500/80 -ml-4" />
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-            <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+            {/* Visual shine effect */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
           </div>
         </section>
 
+        {/* Redemption Node */}
         <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
           <CardContent className="p-0 flex flex-col md:flex-row items-center justify-between gap-10">
             <div className="flex items-center gap-8">
@@ -159,72 +126,67 @@ export default function WalletPage() {
               </div>
               <div className="space-y-2">
                 <h4 className="text-2xl font-black tracking-tight">Redeem Merit Hub</h4>
-                <p className="text-slate-500 text-sm font-medium">10 Points = KSh 1. Current value: <span className="text-primary font-black">KSh {((studentData?.pointsBalance || 0) / 10).toLocaleString()}</span></p>
+                <p className="text-slate-500 text-sm font-medium">10 Points = KSh 1. Current Value: <span className="text-primary font-black">KSh {((studentData?.pointsBalance || 0) / 10).toLocaleString()}</span></p>
               </div>
             </div>
-            <div className="flex gap-4 w-full md:w-auto">
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="outline" className="flex-1 md:flex-none h-16 rounded-2xl font-black px-8 border-slate-200 shadow-sm">
-                    <Receipt className="mr-3 h-5 w-5" /> RECENT SYNC
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-xl p-0 overflow-hidden rounded-[3rem] border-none shadow-3xl bg-slate-50">
-                  <DialogHeader className="hidden">
-                    <DialogTitle>Smart Receipt</DialogTitle>
-                  </DialogHeader>
-                  <SmartReceipt />
-                </DialogContent>
-              </Dialog>
-              <Button className="flex-1 md:flex-none h-16 rounded-2xl font-black bg-slate-900 px-10 text-white shadow-xl">
-                REDEEM FOR RENT <ArrowRight className="ml-3 h-5 w-5" />
-              </Button>
-            </div>
+            <Button className="w-full md:w-auto h-16 rounded-2xl font-black bg-slate-900 px-10 text-white shadow-xl hover:bg-primary transition-all group">
+              REDEEM NODES <ArrowRight className="ml-3 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+            </Button>
           </CardContent>
         </Card>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-10">
-          <Card className="rounded-[3.5rem] border-none bg-white p-12 space-y-8 shadow-sm border border-slate-50">
-            <div className="flex justify-between items-center">
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Liquid Asset Hub</span>
-              <Badge className="bg-emerald-50 text-emerald-600 font-black border-none px-4 py-1 uppercase text-[10px] tracking-widest">KES NODES</Badge>
+        {/* Liquid Hub Balance */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-10 pb-20">
+          <Card className="rounded-[3.5rem] border-none bg-white p-12 space-y-8 shadow-sm border border-slate-50 overflow-hidden relative">
+            <div className="relative z-10 flex flex-col h-full justify-between">
+              <div className="space-y-12">
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Liquid Asset Hub</span>
+                  <Badge className="bg-emerald-50 text-emerald-600 font-black border-none px-4 py-1 uppercase text-[10px] tracking-widest">KES SYNC</Badge>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-7xl font-headline font-black text-slate-900 tracking-tighter">
+                    KSh {studentData?.walletBalance?.toLocaleString() || "0"}
+                  </p>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Verified Digital Currency</p>
+                </div>
+              </div>
+              <div className="flex gap-6 pt-12">
+                <Button 
+                  onClick={handleTopUp} 
+                  disabled={isProcessing}
+                  className="flex-1 rounded-2xl h-16 font-black text-lg bg-primary shadow-2xl shadow-primary/20 hover:scale-[1.02] transition-all"
+                >
+                  {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <><Plus className="h-6 w-6 mr-3" /> TOP UP HUB</>}
+                </Button>
+                <Button variant="outline" className="flex-1 rounded-2xl h-16 font-black text-lg border-slate-200 hover:bg-slate-50">HISTORY</Button>
+              </div>
             </div>
-            <div className="space-y-2">
-              <p className="text-6xl font-headline font-black text-slate-900 tracking-tighter">KSh {studentData?.walletBalance?.toLocaleString() || "0"}</p>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Available for immediate sync</p>
-            </div>
-            <div className="flex gap-6">
-              <Button 
-                onClick={handleTopUp} 
-                disabled={isProcessing}
-                className="flex-1 rounded-2xl h-16 font-black text-lg bg-primary shadow-2xl shadow-primary/20 hover:scale-105 transition-all"
-              >
-                {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <><Plus className="h-6 w-6 mr-3" /> TOP UP HUB</>}
-              </Button>
-              <Button variant="outline" className="flex-1 rounded-2xl h-16 font-black text-lg border-slate-200">HISTORY</Button>
-            </div>
+            <WalletIcon className="absolute -right-16 -bottom-16 h-64 w-64 text-slate-50 -rotate-12" />
           </Card>
 
           <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-12 space-y-8 shadow-2xl relative overflow-hidden group">
-            <div className="relative z-10 space-y-8">
+            <div className="relative z-10 space-y-10">
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-white/10 rounded-xl">
                   <BrainCircuit className="h-6 w-6 text-primary" />
                 </div>
-                <span className="text-[10px] font-black opacity-60 uppercase tracking-[0.3em]">Survivor AI Optimization</span>
+                <span className="text-[10px] font-black opacity-60 uppercase tracking-[0.3em]">AI Spending Optimizer</span>
               </div>
-              <div className="space-y-6">
-                <div className="space-y-3">
+              <div className="space-y-8">
+                <div className="space-y-4">
                   <div className="flex justify-between items-end">
-                    <span className="text-[10px] font-black opacity-60 uppercase tracking-widest">ACADEMIC ALLOCATION (75%)</span>
-                    <span className="font-black text-lg text-primary">KSh {((studentData?.walletBalance || 0) * 0.75).toLocaleString()}</span>
+                    <span className="text-[10px] font-black opacity-60 uppercase tracking-widest text-primary">Academic Node Allocation</span>
+                    <span className="font-black text-xl text-white">85% Optimized</span>
                   </div>
-                  <Progress value={75} className="h-3 bg-white/10" />
+                  <Progress value={85} className="h-3 bg-white/10" />
                 </div>
-                <p className="text-xs opacity-60 leading-relaxed font-bold tracking-tight">
-                  Active Protocol: AI recommends prioritizing 20% Escrow for "The Heights Residences" based on your current liquid hub growth.
-                </p>
-                <Button variant="outline" className="w-full h-14 rounded-2xl border-white/20 hover:bg-white/5 font-black text-xs uppercase tracking-[0.2em]">Audit Spending Nodes</Button>
+                <div className="space-y-4 p-8 bg-white/5 rounded-[2.5rem] border border-white/5 backdrop-blur-md">
+                   <p className="text-xs opacity-60 leading-relaxed font-bold tracking-tight">
+                    "Scholar, your liquid hub is growing. AI suggests using Merit Points to offset your next housing commitment."
+                  </p>
+                  <Button variant="outline" className="w-full h-12 rounded-xl border-white/20 hover:bg-white/5 text-[10px] font-black uppercase tracking-widest">View Analytics</Button>
+                </div>
               </div>
             </div>
             <TrendingUp className="absolute -right-20 -bottom-20 w-80 h-80 opacity-5 group-hover:scale-110 transition-transform duration-[2000ms]" />
