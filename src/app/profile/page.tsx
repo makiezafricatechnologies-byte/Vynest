@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   ShieldCheck, LogOut, Camera, User as UserIcon, 
-  MapPin, Fingerprint, Map, Loader2
+  MapPin, Fingerprint, Map, Loader2, ExternalLink
 } from "lucide-react";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { signOut, updateProfile } from "firebase/auth";
@@ -74,18 +74,20 @@ export default function ProfilePage() {
   }, [studentData, user]);
 
   useEffect(() => {
-    if (navigator.geolocation && !profileData.gpsLocation) {
-      navigator.geolocation.getCurrentPosition(
+    if (navigator.geolocation) {
+      const watchId = navigator.geolocation.watchPosition(
         (pos) => {
           setProfileData(prev => ({
             ...prev,
             gpsLocation: { lat: pos.coords.latitude, lng: pos.coords.longitude }
           }));
         },
-        (err) => console.warn("GPS Permission Denied", err)
+        (err) => console.warn("GPS Permission Denied", err),
+        { enableHighAccuracy: true }
       );
+      return () => navigator.geolocation.clearWatch(watchId);
     }
-  }, [profileData.gpsLocation]);
+  }, []);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -107,7 +109,6 @@ export default function ProfilePage() {
       setProfilePhoto(base64String);
       
       try {
-        // We save to Firestore instead of updateProfile to avoid char limits on photoURL
         const studentRef = doc(db, "students", user.uid);
         await setDoc(studentRef, { avatarUrl: base64String }, { merge: true });
         toast({ title: "Avatar Synchronized", description: "Profile photo updated in your scholar hub." });
@@ -156,7 +157,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="pb-24 bg-slate-50/50 min-h-screen">
+    <div className="pb-24 bg-slate-50/50 min-h-screen font-body">
       <Header />
       <main className="max-w-4xl mx-auto p-6 space-y-12">
         <div className="flex flex-col items-center gap-8 py-10">
@@ -192,6 +193,7 @@ export default function ProfilePage() {
         </div>
 
         <form onSubmit={handleSave} className="space-y-12">
+          {/* Identity Card */}
           <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
             <CardHeader className="p-0 mb-10 border-b pb-8">
               <CardTitle className="text-3xl flex items-center gap-4 font-headline font-black">
@@ -238,36 +240,62 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white p-12 shadow-2xl overflow-hidden relative group">
-            <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-10">
-              <div className="space-y-3 text-center md:text-left">
-                <h3 className="text-3xl font-headline font-black flex items-center justify-center md:justify-start gap-4">
-                  <Map className="h-8 w-8 text-primary" /> LOCATION SYNC
-                </h3>
-                <p className="opacity-60 font-bold uppercase text-xs tracking-widest leading-relaxed max-w-sm">Live GPS coordinates are locked for emergency protocol broadcasting.</p>
-              </div>
-              {profileData.gpsLocation ? (
-                <div className="bg-primary/20 backdrop-blur-xl p-8 rounded-[2.5rem] border border-primary/20 text-center space-y-2 shadow-2xl">
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">STATUS: SYNCED</p>
-                  <p className="font-mono font-black text-2xl tracking-tight text-white">
-                    {profileData.gpsLocation.lat.toFixed(6)}° <br/> {profileData.gpsLocation.lng.toFixed(6)}°
-                  </p>
+          {/* Live Location Node with Map */}
+          <Card className="rounded-[3.5rem] border-none bg-slate-900 text-white overflow-hidden shadow-2xl relative group">
+            <div className="p-12 space-y-10">
+              <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-10">
+                <div className="space-y-3 text-center md:text-left">
+                  <h3 className="text-3xl font-headline font-black flex items-center justify-center md:justify-start gap-4 uppercase tracking-tighter">
+                    <Map className="h-10 w-10 text-primary" /> Live GPS Hub
+                  </h3>
+                  <p className="opacity-60 font-bold uppercase text-[10px] tracking-[0.4em] leading-relaxed max-w-sm">Synchronized real-time telemetry node for institutional security.</p>
                 </div>
-              ) : (
-                <Button type="button" onClick={() => {
-                  if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition((pos) => {
-                      setProfileData(prev => ({ ...prev, gpsLocation: { lat: pos.coords.latitude, lng: pos.coords.longitude } }));
-                    });
-                  }
-                }} className="bg-white text-slate-900 rounded-[1.5rem] h-16 px-12 font-black text-lg hover:bg-primary hover:text-white transition-all">
-                  INITIALIZE GPS
-                </Button>
+                {profileData.gpsLocation ? (
+                  <div className="bg-white/10 backdrop-blur-3xl p-8 rounded-[2.5rem] border border-white/10 text-center space-y-3 shadow-2xl">
+                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">STATUS: TRANSMITTING</p>
+                    <p className="font-mono font-black text-2xl tracking-tighter text-white">
+                      {profileData.gpsLocation.lat.toFixed(6)}° <br/> {profileData.gpsLocation.lng.toFixed(6)}°
+                    </p>
+                    <a 
+                      href={`https://www.google.com/maps?q=${profileData.gpsLocation.lat},${profileData.gpsLocation.lng}`} 
+                      target="_blank"
+                      className="inline-flex items-center gap-2 text-primary font-black text-[10px] uppercase tracking-widest hover:underline pt-2"
+                    >
+                      OPEN IN FULL MAPS <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                ) : (
+                  <Button type="button" onClick={() => {}} className="bg-white text-slate-900 rounded-[1.5rem] h-16 px-12 font-black text-lg hover:bg-primary hover:text-white transition-all">
+                    INITIALIZING GPS...
+                  </Button>
+                )}
+              </div>
+
+              {/* Real-time Map Iframe */}
+              {profileData.gpsLocation && (
+                <div className="relative h-80 w-full rounded-[2.5rem] overflow-hidden border-4 border-white/5 shadow-inner bg-slate-800 group">
+                  <iframe
+                    title="Live Tracking Node"
+                    width="100%"
+                    height="100%"
+                    frameBorder="0"
+                    scrolling="no"
+                    marginHeight={0}
+                    marginWidth={0}
+                    src={`https://maps.google.com/maps?q=${profileData.gpsLocation.lat},${profileData.gpsLocation.lng}&z=16&output=embed`}
+                    className="grayscale-[0.5] contrast-[1.2] opacity-80 group-hover:opacity-100 transition-opacity duration-1000"
+                  />
+                  <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_100px_rgba(0,0,0,0.5)]" />
+                  <div className="absolute bottom-6 left-6 bg-slate-900/90 backdrop-blur-xl px-6 py-2 rounded-xl text-[9px] font-black uppercase tracking-[0.3em] border border-white/10">
+                    Precision Area Hub Synchronized
+                  </div>
+                </div>
               )}
             </div>
-            <MapPin className="absolute -right-20 -bottom-20 w-80 h-80 opacity-5 group-hover:scale-110 transition-transform duration-1000" />
+            <MapPin className="absolute -right-20 -bottom-20 w-80 h-80 opacity-5 group-hover:scale-110 transition-transform duration-1000 pointer-events-none" />
           </Card>
 
+          {/* Emergency Contacts */}
           <Card className="rounded-[3.5rem] border-none bg-white p-12 shadow-sm border border-slate-50">
             <CardHeader className="p-0 mb-10 border-b pb-8">
               <CardTitle className="text-3xl flex items-center gap-4 font-headline font-black text-rose-600">

@@ -2,7 +2,7 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Search, User as UserIcon, Bell, MapPin, Loader2 } from "lucide-react";
+import { Search, User as UserIcon, Bell, MapPin, Loader2, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { Input } from "@/components/ui/input";
@@ -29,13 +29,20 @@ export function Header() {
   useEffect(() => {
     if (navigator.geolocation) {
       setIsLocating(true);
-      navigator.geolocation.getCurrentPosition(
+      // Use watchPosition for real-time accurate tracking
+      const watchId = navigator.geolocation.watchPosition(
         (pos) => {
           setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
           setIsLocating(false);
         },
-        () => setIsLocating(false)
+        () => setIsLocating(false),
+        {
+          enableHighAccuracy: true,
+          timeout: 5000,
+          maximumAge: 0
+        }
       );
+      return () => navigator.geolocation.clearWatch(watchId);
     }
   }, []);
 
@@ -74,21 +81,33 @@ export function Header() {
 
         {/* Right Section: Scholar Status */}
         <div className="flex-1 flex items-center justify-end gap-3 md:gap-6">
-          {/* Live GPS Lock - Minimal on mobile */}
-          <div className="flex items-center gap-3 bg-slate-50 border border-slate-100 px-3 md:px-4 py-2 rounded-xl shadow-sm">
+          {/* Live GPS Lock - High Fidelity display */}
+          <div className={cn(
+            "flex items-center gap-3 bg-slate-50 border border-slate-100 px-3 md:px-5 py-2.5 rounded-2xl shadow-sm transition-all duration-500",
+            location ? "bg-emerald-50/50 border-emerald-100" : ""
+          )}>
             {isLocating ? (
-              <Loader2 className="h-3 w-3 animate-spin text-primary" />
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
             ) : location ? (
-              <MapPin className="h-3 w-3 text-emerald-500 animate-pulse" />
+              <MapPin className="h-4 w-4 text-emerald-500 animate-pulse" />
             ) : (
-              <MapPin className="h-3 w-3 text-slate-300" />
+              <MapPin className="h-4 w-4 text-slate-300" />
             )}
-            <div className="hidden sm:flex flex-col">
-              <span className="text-[7px] font-black text-slate-400 uppercase tracking-widest leading-none">GPS LOCK</span>
-              <span className="text-[9px] font-bold text-slate-900">
-                {location ? `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : "SYNCING..."}
+            <div className="hidden sm:flex flex-col min-w-[100px]">
+              <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none">LIVE GPS TELEMETRY</span>
+              <span className="text-[10px] font-black text-slate-900 tracking-tighter mt-1">
+                {location ? `${location.lat.toFixed(6)}, ${location.lng.toFixed(6)}` : "ACQUIRING NODE..."}
               </span>
             </div>
+            {location && (
+              <a 
+                href={`https://www.google.com/maps?q=${location.lat},${location.lng}`} 
+                target="_blank" 
+                className="ml-2 p-1.5 bg-white rounded-lg hover:bg-slate-50 text-slate-400 hover:text-primary transition-all shadow-sm"
+              >
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
           </div>
 
           <button className="relative p-2.5 rounded-xl hover:bg-slate-50 transition-colors hidden md:block">
