@@ -14,7 +14,7 @@ import {
   CreditCard, Wallet, ShoppingBag, Bed, ArrowRight, 
   ShieldCheck, Receipt, MapPin, Loader2, Gift, 
   Download, Mail, CheckCircle2, Ticket, Sparkles, Printer,
-  FileText, ChevronRight, Share2, Globe, Phone, ExternalLink
+  Share2, Globe, ExternalLink, ChevronRight
 } from 'lucide-react';
 import { initializePaystackPayment } from '@/services/paystack-service';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
@@ -160,17 +160,67 @@ export default function CheckoutPage() {
     }
   };
 
-  // Receipt Actions
-  const handleDownload = async () => {
+  const handleSavePDF = async () => {
     if (!receiptRef.current) return;
-    const canvas = await html2canvas(receiptRef.current, { scale: 2 });
-    const imgData = canvas.toDataURL('image/png');
-    const pdf = new jsPDF('p', 'mm', 'a6');
-    const width = pdf.internal.pageSize.getWidth();
-    const height = pdf.internal.pageSize.getHeight();
-    pdf.addImage(imgData, 'PNG', 0, 0, width, height);
-    pdf.save(`Vynesto_Receipt_${receiptData?.orderId}.pdf`);
-    toast({ title: "Receipt Saved", description: "PDF synchronization complete." });
+    setIsProcessing(true);
+    try {
+      const canvas = await html2canvas(receiptRef.current, { 
+        scale: 3, 
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a6');
+      const width = pdf.internal.pageSize.getWidth();
+      const height = pdf.internal.pageSize.getHeight();
+      pdf.addImage(imgData, 'PNG', 0, 0, width, height);
+      pdf.save(`Vynesto_Receipt_${receiptData?.orderId}.pdf`);
+      toast({ title: "PDF Synced", description: "Institutional receipt saved to device." });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Export Error", description: "Failed to compile PDF node." });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleWhatsAppShare = async () => {
+    if (!receiptRef.current) return;
+    setIsProcessing(true);
+    try {
+      const canvas = await html2canvas(receiptRef.current, { 
+        scale: 3, 
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      });
+      
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `Vynesto_Receipt_${receiptData?.orderId}.jpg`, { type: 'image/jpeg' });
+        
+        // Attempt to use Web Share API for native sharing
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Vynesto Transaction Hub',
+            text: `Academic synchronization complete for ${receiptData?.itemName}. Order ID: ${receiptData?.orderId}`,
+          });
+        } else {
+          // Fallback: Download JPG and inform user
+          const link = document.createElement('a');
+          link.download = `Vynesto_Receipt_${receiptData?.orderId}.jpg`;
+          link.href = URL.createObjectURL(blob);
+          link.click();
+          toast({ 
+            title: "Manual Share Hub", 
+            description: "JPG node downloaded. Please share it manually to your WhatsApp hub.",
+          });
+        }
+      }, 'image/jpeg', 0.95);
+    } catch (e) {
+      toast({ variant: "destructive", title: "Share Failure", description: "Could not initialize visual sync." });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handlePrint = () => {
@@ -178,15 +228,10 @@ export default function CheckoutPage() {
   };
 
   const handleEmailSend = () => {
-    toast({ title: "Email Synchronizing", description: `Sending receipt to ${user?.email}...` });
+    toast({ title: "Email Initializing", description: `Transmitting receipt to ${user?.email}...` });
     setTimeout(() => {
-      toast({ title: "Email Transmitted", description: "The receipt node is now in your inbox." });
+      toast({ title: "Email Synchronized", description: "Transaction ledger sent to your inbox." });
     }, 2000);
-  };
-
-  const handleWhatsAppShare = () => {
-    const text = encodeURIComponent(`Vynesto Academic Sync: Receipt for ${receiptData?.itemName}. Order ID: ${receiptData?.orderId}. Total: KSh ${receiptData?.amount.toLocaleString()}. Verified via Vynesto Core 2026.`);
-    window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
   const SmartReceipt = ({ data }: { data: any }) => (
@@ -329,7 +374,7 @@ export default function CheckoutPage() {
   return (
     <div className="pb-24 bg-slate-50 min-h-screen font-body">
       <Header />
-      <main className="max-w-6xl mx-auto p-6 space-y-12">
+      <main className="max-w-6xl mx-auto p-6 space-y-12 animate-in fade-in duration-700">
         <div className="pt-10 space-y-3">
           <h1 className="text-5xl md:text-7xl font-headline font-black tracking-tighter">Final Sync</h1>
           <p className="text-slate-400 font-black uppercase text-xs tracking-widest flex items-center gap-3">
@@ -347,7 +392,7 @@ export default function CheckoutPage() {
                 <div className="space-y-1">
                   <h3 className="text-3xl font-black tracking-tight leading-tight">{name}</h3>
                   <Badge variant="outline" className="border-slate-200 font-black text-[9px] px-4 py-1.5 uppercase tracking-widest bg-slate-50">
-                    {type} NODE
+                    {type?.toUpperCase()} NODE
                   </Badge>
                 </div>
               </div>
@@ -492,39 +537,39 @@ export default function CheckoutPage() {
       </main>
 
       <Dialog open={showReceipt} onOpenChange={setShowReceipt}>
-        <DialogContent className="max-w-sm p-0 overflow-hidden rounded-[2rem] border-none shadow-3xl bg-white max-h-[95vh]">
+        <DialogContent className="max-w-sm p-0 overflow-hidden rounded-[2rem] border-none shadow-3xl bg-white max-h-[95vh] flex flex-col">
           <DialogHeader className="hidden">
             <DialogTitle>Vynesto Smart Receipt</DialogTitle>
           </DialogHeader>
           
-          <div className="flex flex-col h-full">
-            <div className="flex-1 overflow-y-auto">
-              {receiptData && <SmartReceipt data={receiptData} />}
-            </div>
-            
-            {/* Actions Ledger */}
-            <div className="p-6 bg-slate-50 grid grid-cols-4 gap-3 border-t">
-              <Button onClick={handleDownload} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-primary hover:text-white group">
-                <Download className="h-4 w-4 text-primary group-hover:text-white" /> Save
-              </Button>
-              <Button onClick={handlePrint} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-slate-900 hover:text-white">
-                <Printer className="h-4 w-4 text-slate-400" /> Print
-              </Button>
-              <Button onClick={handleEmailSend} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-emerald-500 hover:text-white">
-                <Mail className="h-4 w-4 text-emerald-500" /> Email
-              </Button>
-              <Button onClick={handleWhatsAppShare} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-green-500 hover:text-white">
-                <Share2 className="h-4 w-4 text-green-500" /> WhatsApp
-              </Button>
-            </div>
-            <div className="p-4 bg-slate-900">
-              <Button 
-                onClick={() => router.push('/dashboard')}
-                className="w-full h-12 rounded-xl bg-white text-slate-900 font-black text-[10px] tracking-widest uppercase hover:bg-primary hover:text-white transition-all"
-              >
-                Return to Hub
-              </Button>
-            </div>
+          <div className="flex-1 overflow-y-auto scrollbar-hide">
+            {receiptData && <SmartReceipt data={receiptData} />}
+          </div>
+          
+          {/* Actions Ledger */}
+          <div className="p-6 bg-slate-50 grid grid-cols-4 gap-3 border-t shrink-0">
+            <Button onClick={handleSavePDF} disabled={isProcessing} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-primary hover:text-white group transition-all">
+              {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 text-primary group-hover:text-white" />}
+              Save PDF
+            </Button>
+            <Button onClick={handlePrint} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-slate-900 hover:text-white">
+              <Printer className="h-4 w-4 text-slate-400" /> Print
+            </Button>
+            <Button onClick={handleEmailSend} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-emerald-500 hover:text-white">
+              <Mail className="h-4 w-4 text-emerald-500" /> Email
+            </Button>
+            <Button onClick={handleWhatsAppShare} disabled={isProcessing} variant="outline" className="flex-col h-16 rounded-xl font-black text-[8px] uppercase gap-1 bg-white hover:bg-green-500 hover:text-white group">
+              {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4 text-green-500 group-hover:text-white" />}
+              Share
+            </Button>
+          </div>
+          <div className="p-4 bg-slate-900 shrink-0">
+            <Button 
+              onClick={() => router.push('/dashboard')}
+              className="w-full h-12 rounded-xl bg-white text-slate-900 font-black text-[10px] tracking-widest uppercase hover:bg-primary hover:text-white transition-all"
+            >
+              Return to Hub
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

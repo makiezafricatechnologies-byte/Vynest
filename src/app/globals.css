@@ -30,13 +30,17 @@
 @layer base {
   * { @apply border-border; }
   
-  html, body {
-    @apply h-full overflow-x-hidden;
-    scroll-behavior: smooth;
+  html {
+    @apply min-h-full;
+    height: auto;
   }
 
   body { 
-    @apply bg-background text-foreground antialiased font-body selection:bg-primary/20 text-[13px] leading-snug; 
+    @apply bg-background text-foreground antialiased font-body selection:bg-primary/20 text-[13px] leading-snug min-h-screen; 
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-behavior: smooth;
   }
   
   h1 { @apply font-headline font-black tracking-tight text-3xl md:text-4xl lg:text-5xl; }
@@ -84,4 +88,13 @@
 
 .tab-bar-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+/* Fix for nested scroll issues */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
